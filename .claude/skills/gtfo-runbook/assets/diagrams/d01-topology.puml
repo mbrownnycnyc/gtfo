@@ -1,0 +1,24 @@
+@startuml d01-topology
+!pragma layout smetana
+!include obsidian.iuml
+' Template: replace every {{...}}; add or remove components to match the real topology.
+title GTFO containment - {{ENGAGEMENT}}
+
+component "Clients" as cl
+component "ANTEX edge\n{{ANTEX_URL}}" as antex #16294a;line:3B82F6
+component "Protected origin\n{{ORIGIN}}" as origin #10261a;line:10B981
+component "GTFO\n{{GTFO_URL}}" as gtfo #241438;line:9333EA
+component "{{TELEMETRY}}" as store
+component "{{FIREWALL}}" as fw #2a2110;line:F59E0B
+component "GitLab\n{{GITLAB_PROJECT}}" as gl #2a2110;line:F59E0B
+
+cl -right-> fw
+fw -right-> antex
+antex -right-> origin
+antex -down-> gtfo : watch / contain, lead-up
+gtfo -up-> antex : profile candidate (two people)
+gtfo -right-> store : history
+fw ..> gtfo : polls signed feed
+gtfo -down-> gl : fence / cleanup MR
+gl ..> fw : apply after merge
+@enduml

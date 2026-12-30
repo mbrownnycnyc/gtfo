@@ -1,0 +1,57 @@
+' Obsidian Command theme for runbook diagrams (ANTEX blue base; GTFO elements are coloured purple
+' per element: #241438;line:9333EA). Include right after @startuml (and any !pragma):
+'   !include obsidian.iuml
+' Tints: ANTEX #0d1626/#111a2b/#16294a, ARTREKHA #1a0f12/#2a1418, real origins (emerald) #0c1712/#10261a,
+' proxies/infrastructure (amber) #17130a/#2a2110/#33280f, neutral #141a24/#161b25.
+skinparam backgroundColor #080b11
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam defaultFontColor #e2e6ee
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #748299
+skinparam ArrowFontColor #a6b2c5
+skinparam ArrowFontSize 10
+skinparam TitleFontColor #e2e6ee
+skinparam TitleFontSize 15
+skinparam TitleFontName "Segoe UI Semibold"
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #0f131b
+  BorderColor #303949
+  FontColor #a6b2c5
+}
+skinparam component {
+  BackgroundColor #111a2b
+  BorderColor #3b82f6
+  FontColor #e2e6ee
+}
+skinparam node {
+  BackgroundColor #141a24
+  BorderColor #475569
+  FontColor #e2e6ee
+}
+skinparam note {
+  BackgroundColor #1d170b
+  BorderColor #f59e0b
+  FontColor #e2e6ee
+}
+skinparam activity {
+  BackgroundColor #111a2b
+  BorderColor #3b82f6
+  FontColor #e2e6ee
+  StartColor #93c5fd
+  EndColor #93c5fd
+  DiamondBackgroundColor #161b25
+  DiamondBorderColor #f59e0b
+  DiamondFontColor #e2e6ee
+}
+skinparam sequence {
+  ParticipantBackgroundColor #111a2b
+  ParticipantBorderColor #3b82f6
+  ParticipantFontColor #e2e6ee
+  LifeLineBorderColor #303949
+  ArrowColor #748299
+  DividerBackgroundColor #161b25
+  DividerFontColor #e2e6ee
+}

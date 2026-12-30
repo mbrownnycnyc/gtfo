@@ -1,0 +1,5 @@
+# Authoring tools for the gtfo-runbook skill (workstation only; not part of the GTFO image).
+markdown>=3.5
+pymdown-extensions>=10.0
+pypdfium2>=4.20
+pillow>=10.0

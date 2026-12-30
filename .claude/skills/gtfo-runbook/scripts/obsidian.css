@@ -1,0 +1,131 @@
+/* Obsidian Command for print: the ANTEX/ARTREKHA console design system (ARTREKHA/DESIGN.md) applied
+   to runbook PDFs. Sections are themed by build_runbook.py: .theme-antex (Deception Blue, cool
+   obsidian) or .theme-artrekha (Signal Red, warm obsidian) or .theme-gtfo (purple, the default here). Status colours keep their console meaning:
+   amber = warning/pending, emerald = OK/active, red = block/danger. */
+
+:root, .theme-antex {
+  --bg-canvas: #080b11; --bg-panel: #0f131b; --bg-elevated: #161b25; --bg-code: #06090e;
+  --border-subtle: #232a36; --border-strong: #303949;
+  --text-primary: #e2e6ee; --text-secondary: #a6b2c5; --text-muted: #748299;
+  --accent-primary: #3b82f6; --accent-primary-soft: #93c5fd; --accent-primary-rgb: 59, 130, 246;
+  --brand: "ANTEX";
+}
+.theme-gtfo {
+  --bg-canvas: #0b0910; --bg-panel: #120f1a; --bg-elevated: #1a1624; --bg-code: #08060d;
+  --border-subtle: #2a2438; --border-strong: #3a324d;
+  --text-primary: #e5e2ee; --text-secondary: #b0a8c5; --text-muted: #807899;
+  --accent-primary: #9333ea; --accent-primary-soft: #d8b4fe; --accent-primary-rgb: 147, 51, 234;
+}
+.theme-artrekha {
+  --bg-canvas: #0d0a0c; --bg-panel: #141014; --bg-elevated: #1c171b; --bg-code: #0a0709;
+  --border-subtle: #2d2529; --border-strong: #3b3036;
+  --text-primary: #e2e2e9; --text-secondary: #a8b3c4; --text-muted: #768396;
+  --accent-primary: #dc2626; --accent-primary-soft: #fca5a5; --accent-primary-rgb: 220, 38, 38;
+}
+:root {
+  --amber: #f59e0b; --amber-soft: #ffc174; --emerald: #10b981; --emerald-soft: #56e5a9;
+  --red: #ef4444; --red-soft: #ffb4ab;
+  --font-display: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+@page { size: A4; margin: 14mm 13mm 15mm 13mm; background: #080b11; }
+@page artrekha { size: A4; margin: 14mm 13mm 15mm 13mm; background: #0d0a0c; }
+@page gtfo { size: A4; margin: 14mm 13mm 15mm 13mm; background: #0b0910; }
+@page wide { size: A4 landscape; margin: 11mm; background: #080b11; }
+/* Transparent root: the @page background (cool or warm obsidian per named page) fills every sheet. */
+html, body { background: transparent; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text-primary); font: 400 9.6pt/1.55 var(--font-sans); }
+section.theme-artrekha { page: artrekha; }
+section.theme-gtfo, body.theme-gtfo { page: gtfo; }
+/* Default theme ARTREKHA: the header shares the first section's page (no blank first sheet). */
+body.theme-artrekha { page: artrekha; }
+.landscape { page: wide; }
+.landscape h2 { margin-top: 0; }
+.landscape img { max-height: 150mm !important; width: 100%; object-fit: contain; }
+.afterwide { break-before: page; }
+p, li { orphans: 3; widows: 3; }
+a { color: var(--accent-primary-soft); }
+strong { color: #ffffff; font-weight: 600; }
+
+/* Header bar (console brand row) */
+.oc-header { display: flex; align-items: center; gap: 10px; padding: 0 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
+.oc-mark { width: 26px; height: 26px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(var(--accent-primary-rgb), .16); border: 1px solid rgba(var(--accent-primary-rgb), .5); color: var(--accent-primary-soft); }
+.oc-mark svg { width: 16px; height: 16px; }
+.oc-raven { width: 30px; height: 30px; object-fit: contain; display: inline-flex; vertical-align: middle; }
+.oc-brand { font: 700 12.5pt var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.oc-crumbs { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--border-subtle); font: 400 8.5pt var(--font-mono); color: var(--text-muted); }
+.oc-crumbs b { color: var(--accent-primary-soft); font-weight: 600; }
+.oc-header .oc-pair { margin-left: auto; display: inline-flex; gap: 6px; }
+.oc-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; font: 700 7.5pt var(--font-mono); letter-spacing: .06em;
+  border: 1px solid rgba(var(--accent-primary-rgb), .5); background: rgba(var(--accent-primary-rgb), .14); color: var(--accent-primary-soft); }
+.oc-chip svg { width: 11px; height: 11px; }
+
+/* Headings */
+h1 { font: 700 21pt/1.15 var(--font-display); letter-spacing: -.01em; margin: 4px 0 8px; color: var(--text-primary); }
+h2 { font: 600 13.5pt/1.3 var(--font-display); letter-spacing: -.01em; margin: 22px 0 10px; padding: 8px 12px;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-left: 3px solid var(--accent-primary); border-radius: 4px;
+  break-after: avoid; display: flex; align-items: center; gap: 10px; }
+h2::before { content: var(--brand, "ANTEX"); flex: none; font: 700 7pt var(--font-mono); letter-spacing: .08em; padding: 2px 6px; border-radius: 4px;
+  color: var(--accent-primary-soft); background: rgba(var(--accent-primary-rgb), .14); border: 1px solid rgba(var(--accent-primary-rgb), .45); }
+.theme-artrekha h2::before { content: "ARTREKHA"; }
+.theme-gtfo h2::before { content: "GTFO"; }
+h2.newpage { break-before: page; margin-top: 0; }
+h3 { font: 600 11pt var(--font-display); margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); color: var(--text-primary); break-after: avoid; }
+h3::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 2px; background: var(--accent-primary); vertical-align: 1px; }
+div.sub.theme-artrekha, div.sub.theme-antex, div.sub.theme-gtfo { margin: 14px 0; padding: 2px 12px 8px; background: var(--bg-panel); border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--accent-primary); border-radius: 4px; }
+div.sub h3::after { content: "ARTREKHA"; margin-left: 8px; font: 700 7pt var(--font-mono); letter-spacing: .08em; padding: 1px 5px; border-radius: 4px;
+  color: var(--accent-primary-soft); border: 1px solid rgba(var(--accent-primary-rgb), .45); vertical-align: 2px; }
+div.sub.theme-antex h3::after { content: "ANTEX"; }
+div.sub.theme-gtfo h3::after { content: "GTFO"; }
+
+/* Cover card (.meta): the sign-in card look */
+.meta { margin: 6px 0 14px; padding: 12px 16px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-top: 2px solid var(--accent-primary);
+  border-radius: 4px; color: var(--text-secondary);
+  background-image: radial-gradient(circle, rgba(var(--accent-primary-rgb), .16) 1px, transparent 1px); background-size: 18px 18px; }
+.meta p { margin: 4px 0; } .meta ul { margin: 4px 0; }
+
+code { font: 500 8.2pt var(--font-mono); color: var(--accent-primary-soft); background: rgba(var(--accent-primary-rgb), .10); padding: 1px 4px; border-radius: 3px; }
+pre { margin: 8px 0 10px; padding: 9px 12px; background: var(--bg-code); border: 1px solid var(--border-subtle); border-left: 2px solid var(--accent-primary);
+  border-radius: 4px; font: 400 7.9pt/1.45 var(--font-mono); color: #d7dde8; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+pre code { background: none; color: inherit; padding: 0; font: inherit; }
+
+/* Tables (oc-table) */
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 8px 0 12px; font-size: 8.6pt; break-inside: avoid;
+  border: 1px solid var(--border-subtle); border-radius: 4px; overflow: hidden; background: var(--bg-panel); }
+th { padding: 6px 8px; background: var(--bg-code); border-bottom: 1px solid var(--border-subtle); color: var(--text-muted);
+  font: 600 7.2pt var(--font-mono); letter-spacing: .06em; text-transform: uppercase; text-align: left; }
+td { padding: 5px 8px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; color: var(--text-primary); }
+tr:last-child td { border-bottom: none; }
+td:first-child { color: var(--text-primary); }
+
+/* Images and captions */
+img { display: block; max-width: 100%; max-height: 112mm; margin: 10px auto 3px; border: 1px solid var(--border-strong); border-radius: 4px; break-inside: avoid; }
+img[src^="diagrams/"] { border: 1px solid var(--border-subtle); max-height: 200mm; }
+li img { max-width: 96%; }
+.caption { font: italic 400 7.8pt var(--font-sans); color: var(--text-muted); text-align: center; margin: 3px 0 12px; }
+
+/* Callouts (oc-notice) */
+.callout { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--accent-primary); border-radius: 0 4px 4px 0;
+  background: rgba(var(--accent-primary-rgb), .08); color: var(--text-secondary); break-inside: avoid; }
+.callout p { margin: 3px 0; }
+.callout.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, .09); }
+.callout.warn strong { color: var(--amber-soft); }
+.callout.ok { border-left-color: var(--emerald); background: rgba(16, 185, 129, .08); }
+.callout.ok strong { color: var(--emerald-soft); }
+.callout.note strong { color: var(--accent-primary-soft); }
+.placeholder { border: 1px dashed var(--amber); background: rgba(245, 158, 11, .08); color: var(--amber-soft); padding: 16px; text-align: center;
+  border-radius: 4px; margin: 10px 0; font: 600 9pt var(--font-mono); }
+
+/* Lists and checkboxes */
+ul, ol { padding-left: 20px; } li { margin: 2px 0; } li::marker { color: var(--accent-primary-soft); }
+ul li input[type=checkbox] { appearance: none; width: 10px; height: 10px; margin: 0 7px 0 0; vertical-align: -1px;
+  border: 1px solid var(--accent-primary); border-radius: 2px; background: var(--bg-code); }
+
+/* No ligatures anywhere (last, so no `font:` shorthand resets it): "->" and "!=" must print as the
+   ASCII the reader types. */
+*, *::before, *::after { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0, "dlig" 0 !important; }

@@ -1,0 +1,46 @@
+# Example tfvars for the GTFO console on a LOCAL Docker engine.
+# Copy to terraform.tfvars (gitignored) and fill in. Every value marked CHANGE_ME must be a fresh
+# random string (the feed password should be >= 16 chars).
+#
+# All addresses/hostnames below are documentation values (RFC 5737 / example.lan). Real target and
+# identity values live only in the local, gitignored terraform.tfvars.
+
+# Absolute paths on the machine that runs `terraform apply`.
+# compose_dir must point at the real deploy/ tree: the compose build context (..) and the
+# loki-config.yml bind mount resolve relative to it.
+compose_dir   = "/opt/gtfo/deploy"
+generated_dir = "/opt/gtfo/data/iac/generated"
+
+# Must point at a LOCAL Linux engine. local-exec shell: on a Linux host use ["sh", "-c"];
+# PowerShell 7 (the default) also works on Linux and Windows.
+docker_context = "default"
+shell          = ["sh", "-c"]
+
+# Image ref/tag (built from deploy/Dockerfile and tagged as this) and the host console port.
+gtfo_image   = "gtfo:0.1"
+console_port = 8960
+
+# In-container data dir. The gtfo-data named volume mounts here; leave it at /data unless you also
+# remount the volume. The self-signed TLS pair is written to <data_dir>/tls.
+data_dir = "/data"
+
+# TLS: HTTPS is ON BY DEFAULT (the entrypoint auto-generates a self-signed cert into /data/tls).
+# Leave these at their defaults for self-signed HTTPS on 127.0.0.1:8960.
+tls_disable   = false
+# tls_cn      = "gtfo.example.lan"
+# tls_san     = "DNS:gtfo.example.lan,IP:192.0.2.10"
+# Set both of the next two when a reverse proxy terminates TLS:
+# tls_disable   = true
+# cookie_secure = true
+
+# Telemetry: bundled Loki by default (memory | loki | elastic).
+telemetry_backend = "loki"
+telemetry_url     = "http://loki:3100"
+
+# Console feature flags. Leave empty in production ("mock" injects invented demo data).
+features = ""
+
+# Feed auth (HTTP Basic / bearer) for the firewall blocklist feeds. Empty leaves the feeds open to
+# anyone who can reach GTFO. Set both to require auth.
+feed_user     = "CHANGE_ME_feed_user"
+feed_password = "CHANGE_ME_feed_password"

@@ -1,0 +1,68 @@
+# GTFO Compose deployment: control plane + console + bundled lightweight Loki.
+# Spec section 3.2 (Q5): bundled Loki by default; switch GTFO_TELEMETRY_BACKEND=elastic
+# and GTFO_TELEMETRY_URL to bind to an external Elastic cluster instead.
+name: gtfo
+
+services:
+  loki:
+    image: grafana/loki:3.1.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./loki-config.yml:/etc/loki/local-config.yaml:ro
+      - gtfo-loki:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3100/ready | grep -q ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  gtfo:
+    image: gtfo:0.1
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GTFO_CONTROL_LISTEN: "0.0.0.0:8960"
+      GTFO_DATA_DIR: "/data"
+      GTFO_TELEMETRY_BACKEND: "${GTFO_TELEMETRY_BACKEND:-loki}"
+      GTFO_TELEMETRY_URL: "${GTFO_TELEMETRY_URL:-http://loki:3100}"
+      GTFO_FEATURES: "${GTFO_FEATURES:-}"
+      # TLS is ON BY DEFAULT: the entrypoint (docker/ensure-tls.sh) generates a
+      # self-signed cert into /data/tls on first run and the console serves HTTPS
+      # on 8960. Reach it at https://127.0.0.1:8960 (the cert is self-signed).
+      # Add extra SAN entries / change the CN for your own hostname:
+      # GTFO_TLS_SAN: "DNS:gtfo.example.lan,IP:192.0.2.10"
+      # GTFO_TLS_CN: "gtfo.example.lan"
+      # To use your own cert instead of the self-signed one, set BOTH PEM paths
+      # (both-or-neither; exactly one is fatal) and mount them via the certs volume:
+      # GTFO_TLS_CERT: "/certs/gtfo.crt"
+      # GTFO_TLS_KEY: "/certs/gtfo.key"
+      # To opt out and serve plain HTTP (e.g. behind a TLS-terminating reverse
+      # proxy), set GTFO_TLS_DISABLE=1 and GTFO_COOKIE_SECURE=1:
+      # GTFO_TLS_DISABLE: "1"
+      # GTFO_COOKIE_SECURE: "1"
+    volumes:
+      - gtfo-data:/data
+      # - ./certs:/certs:ro
+    ports:
+      # Host port is ${GTFO_CONSOLE_PORT} (Terraform/IaC knob; default 8960). The container always
+      # listens on 8960. Plain `docker compose up` with no env set keeps 127.0.0.1:8960:8960.
+      - "127.0.0.1:${GTFO_CONSOLE_PORT:-8960}:8960"
+    depends_on:
+      loki:
+        condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+volumes:
+  gtfo-loki: {}
+  gtfo-data: {}

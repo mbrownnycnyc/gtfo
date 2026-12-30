@@ -1,0 +1,25 @@
+{
+  "name": "gtfo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GTFO (Governed Threat Fence Orchestrator): out-of-band containment orchestrator and telemetry-to-profile synthesizer for the ARTEX triad",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && npm --workspace=web run typecheck",
+    "test": "node --test \"platform/test/*.test.ts\"",
+    "build": "npm --workspace=web run build",
+    "start": "node platform/src/main.ts all",
+    "dev:web": "npm --workspace=web run dev"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {}
+}

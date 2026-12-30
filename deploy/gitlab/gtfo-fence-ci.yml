@@ -1,0 +1,152 @@
+# GitLab CI pipeline template for GTFO dual-gate containment MRs (spec 4.3).
+# Include it in the IaC repository. Runs in merge request pipelines of gtfo/fence-*, gtfo/expire-* and
+# gtfo/profile-* branches. GTFO turns auto-merge on itself (merge API) once this pipeline exists.
+#
+# Project settings that make the gate binding:
+#   - "Pipelines must succeed" is on, so a failed job here blocks the merge.
+#   - The file that includes this template is protected (CODEOWNERS or a separate config repository):
+#     an MR that can change its own pipeline can skip every check below.
+# Required CI/CD variables:
+#   GTFO_PUBLIC_KEY_PEM  - Pinned Ed25519 public key PEM from GTFO (/api/feeds/public-key.pem)
+#   GTFO_SAFETY_JSON     - Safety rails, the same content as GTFO's safety.json. Without it only the
+#                          default management ranges (RFC1918) are protected.
+# The nft check needs a runner with NET_ADMIN (cap_add); nft reads the kernel's ruleset even with -c.
+
+stages:
+  - verify_signature
+  - verify_labels
+  - safety_and_dryrun
+  - iac_validate
+
+.gtfo_mr:
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^gtfo\/(fence|expire|profile)-/'
+
+gtfo:verify_signature:
+  extends: .gtfo_mr
+  stage: verify_signature
+  image: node:26-bookworm
+  script:
+    - |
+      node - <<'EOF_SIGNATURE'
+      const { createHash, createPublicKey, verify } = require("node:crypto");
+      const { execFileSync } = require("node:child_process");
+      const git = (...a) => execFileSync("git", a, { maxBuffer: 64 * 1024 * 1024 });
+      const env = process.env;
+      if (!env.GTFO_PUBLIC_KEY_PEM) throw new Error("GTFO_PUBLIC_KEY_PEM is required");
+      const base = env.CI_MERGE_REQUEST_DIFF_BASE_SHA;
+      const head = env.CI_MERGE_REQUEST_SOURCE_BRANCH_SHA || env.CI_COMMIT_SHA;
+      const commits = git("rev-list", `${base}..${head}`).toString().trim().split("\n").filter(Boolean);
+      if (commits.length !== 1) throw new Error(`A GTFO MR has exactly one commit, found ${commits.length}`);
+
+      const lines = git("log", "-1", "--pretty=%B", head).toString().split(/\r?\n/);
+      const subjects = { "gtfo: containment fence ": "fence", "gtfo: TTL expiry cleanup ": "expire", "gtfo: prevention profile export ": "profile" };
+      const action = Object.entries(subjects).find(([s]) => lines[0].startsWith(s))?.[1];
+      const branch = env.CI_MERGE_REQUEST_SOURCE_BRANCH_NAME || "";
+      if (!action || !branch.startsWith(`gtfo/${action}-`)) throw new Error("Commit subject and branch do not match");
+      const trailer = (n) => lines.find((l) => l.startsWith(`${n}:`))?.slice(n.length + 1).trim();
+      const fenceId = trailer("GTFO-Fence-Id"), expiresAt = trailer("GTFO-Expires-At"), digest = trailer("GTFO-Content-SHA256");
+      const m = /^ed25519:([a-f0-9]+):([A-Za-z0-9_-]+)$/.exec(trailer("GTFO-Signature") || "");
+      if (!fenceId || !expiresAt || !digest || !m) throw new Error("Missing or malformed GTFO commit trailers");
+      const payload = JSON.stringify({ action, content_sha256: digest, expires_at: expiresAt, fence_id: fenceId });
+      if (!verify(null, Buffer.from(payload), createPublicKey(env.GTFO_PUBLIC_KEY_PEM), Buffer.from(m[2], "base64url"))) {
+        throw new Error("Ed25519 commit signature verification failed");
+      }
+      if (action === "fence" && Date.parse(expiresAt) < Date.now()) throw new Error("The fence has already expired");
+
+      // The signature covers the content: recompute the digest from what the MR really changes.
+      const sha = (b) => createHash("sha256").update(b).digest("hex");
+      const parts = git("diff", "--name-status", "--no-renames", "-z", base, head).toString().split("\0").filter(Boolean);
+      const manifest = [];
+      for (let i = 0; i < parts.length; i += 2) {
+        const [status, path] = [parts[i], parts[i + 1]];
+        if (status === "A" && action !== "expire") manifest.push(`A ${path} ${sha(git("show", `${head}:${path}`))}`);
+        else if (status === "D" && action === "expire") manifest.push(`D ${path} -`);
+        else throw new Error(`Unexpected change in a GTFO ${action} MR: ${status} ${path}`);
+      }
+      if (sha(manifest.sort().join("\n")) !== digest) throw new Error("The MR content is not what GTFO signed");
+      console.log(`GTFO commit verified: key ${m[1]}, ${manifest.length} file(s)`);
+      EOF_SIGNATURE
+
+gtfo:verify_labels:
+  extends: .gtfo_mr
+  stage: verify_labels
+  image: alpine:3.20
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - |
+      echo "MR labels: ${CI_MERGE_REQUEST_LABELS}"
+      echo ",${CI_MERGE_REQUEST_LABELS}," | grep -q ",gtfo-auto-merge," || { echo "Missing gtfo-auto-merge label"; exit 1; }
+      echo ",${CI_MERGE_REQUEST_LABELS}," | grep -q ",gtfo-validated," || { echo "Missing gtfo-validated label"; exit 1; }
+
+gtfo:safety_and_dryrun:
+  extends: .gtfo_mr
+  stage: safety_and_dryrun
+  image: node:26-bookworm
+  script:
+    - |
+      node - <<'EOF_SAFETY'
+      const { execFileSync } = require("node:child_process");
+      const env = process.env;
+      const head = env.CI_MERGE_REQUEST_SOURCE_BRANCH_SHA || env.CI_COMMIT_SHA;
+      const diff = execFileSync("git", ["diff", env.CI_MERGE_REQUEST_DIFF_BASE_SHA, head], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      const safety = { management_cidrs: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"], ...JSON.parse(env.GTFO_SAFETY_JSON || "{}") };
+      const MIN_PREFIX = 24;
+      const range = (text) => {
+        const [ip, bits = "32"] = text.split("/");
+        const o = ip.split(".").map(Number);
+        const n = Number(bits);
+        if (o.length !== 4 || o.some((x) => !(x >= 0 && x <= 255)) || !(n >= 0 && n <= 32)) throw new Error(`Safety violation: invalid address ${text}`);
+        const size = 2 ** (32 - n);
+        const lo = Math.floor(o.reduce((a, x) => a * 256 + x, 0) / size) * size;
+        return { lo, hi: lo + size - 1, bits: n };
+      };
+      const inside = (outer, r) => outer.lo <= r.lo && outer.hi >= r.hi;
+      const added = diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++") && !/^\+\s*#/.test(l));
+      const found = [...new Set(added.flatMap((l) => l.match(/(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?(?![\d.])/g) || []))];
+      for (const text of found) {
+        const r = range(text);
+        if (r.bits < MIN_PREFIX) throw new Error(`Safety violation: ${text} is wider than /${MIN_PREFIX}`);
+        const hit = (list) => (list || []).find((c) => { const p = range(c); return r.lo <= p.hi && p.lo <= r.hi; });
+        const hard = hit([...(safety.allowlist_cidrs || []), ...(safety.infra_ips || [])]);
+        if (hard) throw new Error(`Safety violation: ${text} overlaps protected ${hard}`);
+        const mgmt = hit(safety.management_cidrs);
+        if (mgmt && !(safety.fenceable_cidrs || []).some((c) => inside(range(c), r))) throw new Error(`Safety violation: ${text} overlaps management ${mgmt}`);
+        const cdn = hit(safety.cdn_cidrs);
+        if (cdn) throw new Error(`Safety violation: ${text} is in the shared CDN range ${cdn}`);
+      }
+      console.log("Safety rails passed for", found.length, "added address(es)");
+      EOF_SAFETY
+
+gtfo:tofu_validate:
+  extends: .gtfo_mr
+  stage: iac_validate
+  image:
+    name: ghcr.io/opentofu/opentofu:1.8
+    entrypoint: [""]
+  script:
+    - |
+      set -eu
+      head="${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-$CI_COMMIT_SHA}"
+      dirs=$(git diff --name-only --no-renames "$CI_MERGE_REQUEST_DIFF_BASE_SHA" "$head" | grep '\.tf$' | sed 's|[^/]*$||; s|^$|.|' | sort -u || true)
+      [ -n "$dirs" ] || { echo "No Terraform changes"; exit 0; }
+      # A real init: plan refuses to run without the backend. Its credentials come from this project's CI variables.
+      for d in $dirs; do ( cd "$d" && tofu init -input=false && tofu validate && tofu plan -input=false ); done
+
+gtfo:nft_check:
+  extends: .gtfo_mr
+  stage: iac_validate
+  image: alpine:3.20
+  script:
+    - |
+      set -eu
+      apk add --no-cache git nftables >/dev/null
+      git config --global --add safe.directory "$CI_PROJECT_DIR"
+      head="${CI_MERGE_REQUEST_SOURCE_BRANCH_SHA:-$CI_COMMIT_SHA}"
+      files=$(git diff --name-only --no-renames --diff-filter=A "$CI_MERGE_REQUEST_DIFF_BASE_SHA" "$head" | grep '\.nft$' || true)
+      [ -n "$files" ] || { echo "No nftables changes"; exit 0; }
+      nft list tables >/dev/null 2>&1 || { echo "nft cannot reach the kernel: this runner needs NET_ADMIN (cap_add)"; exit 1; }
+      for f in $files; do echo "nft -c $f"; nft -c -f "$f"; done
