@@ -31,6 +31,8 @@ import { parseEngineConfig, type EngineConfig } from "../detections/engines.ts";
 type Opts = {
   hub: Hub;
   ingestToken: string;
+  /** ARTREKHA's token for the intel cycle: imports draft rules into packs named artrekha-*, and nothing else. */
+  tradecraftToken?: string;
   webDir?: string;
   synthesizer?: ProfileSynthesizer;
   gitlab?: GitLabMrOrchestrator;
@@ -161,10 +163,11 @@ export function createGtfoServer(opts: Opts): {
     }
   };
 
-  function authed(req: IncomingMessage): boolean {
+  function bearer(req: IncomingMessage, token: string | undefined): boolean {
     const auth = String(req.headers.authorization ?? "");
-    return auth.toLowerCase().startsWith("bearer ") && safeEq(auth.slice(7).trim(), ingestToken);
+    return !!token && auth.toLowerCase().startsWith("bearer ") && safeEq(auth.slice(7).trim(), token);
   }
+  const authed = (req: IncomingMessage): boolean => bearer(req, ingestToken);
 
   function sessionTokenOf(req: IncomingMessage): string | undefined {
     const auth = String(req.headers.authorization ?? "");
@@ -569,9 +572,11 @@ export function createGtfoServer(opts: Opts): {
           return json(res, 200, { ok: true, engine: det.engineName });
         }
         if (path === "/api/detections/import" && method === "POST") {
-          const ctx = requireConsoleRole(req, "operator");
+          const cycle = bearer(req, opts.tradecraftToken);
+          const ctx = cycle ? null : requireConsoleRole(req, "operator");
           const b = JSON.parse(await readBody(req)) as { pack?: unknown; files?: unknown; origin?: unknown };
-          const by = ctx.viaMachine ? "machine" : ctx.actor;
+          if (cycle && !/^artrekha-/.test(String(b.pack ?? ""))) throw new AuthError(403, "RBAC_DENIED: this token imports only packs named artrekha-*");
+          const by = cycle ? "artrekha" : ctx!.viaMachine ? "machine" : ctx!.actor;
           return json(res, 200, det.importPack(String(b.pack ?? ""), b.files as PackFile[], by, plain(b.origin ?? "console", 200)));
         }
         const m = /^\/api\/detections\/([a-z0-9-]{1,64})(?:\/(backtest|verdict|tested-outside|approve|rollback|retire|exclusions)(?:\/([a-f0-9]{12}))?)?$/.exec(path);

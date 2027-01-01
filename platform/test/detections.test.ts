@@ -172,6 +172,19 @@ test("shipped packs: every rule loads, every sample is right, each rule is clean
   for (const p of readdirSync(dir)) for (const f of readPacks(dir).find((x) => x.pack === p)?.files ?? []) assert.doesNotMatch(f.content, /[^\x09\x0a\x0d\x20-\x7e]/, f.path);
 });
 
+test("baseline pack: every rule compiles for every engine, and the example settings name a source for each", () => {
+  const dir = fileURLToPath(new URL("../../packs", import.meta.url)), pack = readPacks(dir).find((p) => p.pack === "baseline-first-rules")!;
+  const cfg = parseEngineConfig(JSON.parse(readFileSync(join(dir, "../deploy/detection-engine.example.json"), "utf8")));
+  const engines = [new LokiEngine(cfg), new ElasticEngine({ ...cfg, engine: "elastic_watcher" }), new ElasticEngine({ ...cfg, engine: "elastic_rules", kibana_url: "http://kb" })];
+  const rules = pack.files.filter((f) => f.path.startsWith("sigma/"));
+  assert.equal(rules.length, 15);
+  for (const f of rules) {
+    const d = parseSigma(f.content), source = sourceFor(d.logsource, cfg.sources);
+    assert.ok(source, `${f.path}: no source for ${JSON.stringify(d.logsource)}`);
+    for (const e of engines) assert.ok(e.compile({ id: d.id, sha256: "a".repeat(64), d, exclude: [] }, source).native, `${f.path} on ${e.name}`);
+  }
+});
+
 test("Loki: a rule file the ruler accepts, its own layout of the query, the API without a directory", async () => {
   const d = parseSigma(sigma()), r = { id: ID, sha256: "a".repeat(64), d, exclude: [] }, dir = tmp(), calls: string[] = [];
   const e = new LokiEngine({ engine: "loki", url: "http://loki/", rules_dir: dir, sources: [] }, undefined, (async (u: string) => { calls.push(u); return Response.json({ data: { groups: [{ name: `gtfo_${ID}`, rules: [{ name: "x", health: "ok", query: c.native.replace(/"\(\?i\)[^"]*"/, (q) => "`" + JSON.parse(q) + "`").replace("count_over_time(", "count_over_time( ") }] }] } }); }) as unknown as typeof fetch);
@@ -237,7 +250,7 @@ test("ANTEX's records: stored once, never as benign history, kept by ANTEX when 
 test("over HTTP: machines and operators draft, only a signed-in approver decides, only an admin sets the engine", async () => {
   const dir = tmp(), hub = new Hub(dir, new MemoryStore()), { m, engine } = setup(), accounts = new Accounts(join(dir, "accounts.json"));
   for (const [n, r] of [["root", "admin"], ["dana", "operator"], ["lee", "approver"], ["vic", "viewer"]] as const) accounts.create(n, `password-of-${n}`, r);
-  const { server } = createGtfoServer({ hub, ingestToken: "machine-token-0123", accounts, detections: m, log: () => {}, setDetectionEngine: () => {} } as never);
+  const { server } = createGtfoServer({ hub, ingestToken: "machine-token-0123", tradecraftToken: "artrekha-token-0123", accounts, detections: m, log: () => {}, setDetectionEngine: () => {} } as never);
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const call = (method: string, path: string, token?: string, body?: unknown) => fetch(base + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -262,6 +275,13 @@ test("over HTTP: machines and operators draft, only a signed-in approver decides
     const feed = await call("GET", "/api/feeds/detections.json"), text = await feed.text(), sig = await (await call("GET", "/api/feeds/detections.json.sig")).text();
     assert.ok(text.includes(ID)); assert.equal(sig.trim(), feed.headers.get("x-gtfo-signature"));
     await expect(401, "POST", "/api/ingest/antex", undefined, { batch: "b", events: [] });
+    // Intel cycle: ARTREKHA's token brings drafts into its own packs and opens nothing else.
+    const cycle = "artrekha-token-0123", own = "22222222-2222-4333-8444-555555555555", draft = { pack: "artrekha-tools", files: [{ path: "sigma/bad.yml", content: sigma("nuclei", own) }, { path: "tests/sigma.jsonl", content: samples("nuclei") }], origin: "artrekha:gtfo:tool:nuclei@0123456789ab" };
+    await expect(403, "POST", "/api/detections/import", cycle, { ...draft, pack: "web" });
+    await expect(200, "POST", "/api/detections/import", cycle, draft);
+    for (const [m, p, b] of [["GET", "/api/detections"], ["POST", `/api/detections/${own}/backtest`, { days: 1 }], ["POST", `/api/detections/${own}/approve`, { version: 1 }], ["POST", "/api/ingest/antex", { batch: "c", events: [] }], ["POST", "/api/ingest/leadup", {}]] as const) await expect(401, m, p, cycle, b);
+    const mine = m.list().find((r) => (r as { id: string }).id === own) as { status: string; imported_by: string };
+    assert.deepEqual([mine.status, mine.imported_by, engine.rules.has(own)], ["draft", "artrekha", false]);
     await expect(400, "POST", "/api/ingest/antex", bot, { batch: "b", events: ["x"] });
     await expect(200, "POST", "/api/ingest/antex", bot, { batch: "b:0-9", events: [{ event: "request", client: "192.0.2.1" }] });
     assert.equal(hub.overview().watches.total, 0, "a record of ANTEX is not a signal: nothing is watched or fenced");

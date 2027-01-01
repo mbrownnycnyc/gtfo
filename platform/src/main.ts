@@ -58,6 +58,7 @@ async function secrets(): Promise<{ ingestToken: string }> {
   const s = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
   const ingestToken = env("GTFO_INGEST_TOKEN", s.ingestToken)!;
   if (ingestToken.length < 16) { log("fatal: GTFO_INGEST_TOKEN must be at least 16 characters"); process.exit(2); }
+  if ((env("GTFO_TRADECRAFT_TOKEN")?.length ?? 16) < 16) { log("fatal: GTFO_TRADECRAFT_TOKEN must be at least 16 characters"); process.exit(2); }
   return { ingestToken };
 }
 
@@ -186,7 +187,7 @@ catch (e) { log(`fatal: ${(e as Error).message}`); process.exit(2); }
 
 const { server, ensureSetupToken } = createGtfoServer({
   hub,
-  ingestToken: S.ingestToken,
+  ingestToken: S.ingestToken, tradecraftToken: env("GTFO_TRADECRAFT_TOKEN"),
   tls,
   webDir: join(ROOT, "web", "dist"),
   synthesizer,

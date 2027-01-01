@@ -376,7 +376,7 @@ feature gating (`GTFO_FEATURES=mock`) used by ARTREKHA (red) and ANTEX (blue):
 - `POST /api/profiles/:id/push-antex` (approver): Submit validated candidate to ANTEX signing queue.
 - `POST /api/ingest/antex` (machine token): ANTEX's event record (3.4).
 - `GET /api/detections`, `/api/detections/:id`, `/coverage`, `/alerts`, `/frameworks` (viewer): Rules, log sources, firing alerts, framework support.
-- `POST /api/detections/import`, `/:id/backtest` (operator or machine token), `/:id/verdict`, `/:id/tested-outside` (signed-in operator): Draft and test.
+- `POST /api/detections/import` (operator, machine token, or ARTREKHA's token for packs named `artrekha-*`), `/:id/backtest` (operator or machine token), `/:id/verdict`, `/:id/tested-outside` (signed-in operator): Draft and test.
 - `POST /api/detections/:id/approve|rollback|retire`, `POST|DELETE /api/detections/:id/exclusions` (signed-in approver): Decide.
 - `PUT /api/detections/engine` (admin): Engine and log sources.
 - `GET /api/feeds/detections.json`, `/api/feeds/suricata.rules` (plus `.sig`): Signed feeds of the approved rules.
@@ -452,7 +452,12 @@ the catalogue; an unknown item is refused. An item counts as running only throug
 
 **This shows support, not compliance.** A detection helps to meet an item; it never meets one alone. The mapping is not part of the signed rule.
 
-### 8.5 Limits
+### 8.5 Rules from ARTREKHA
+
+A tool that ARTREKHA puts to use arrives as a draft rule in the pack `artrekha-tools`, through `POST /api/detections/import` with
+`GTFO_TRADECRAFT_TOKEN`. That token imports into packs named `artrekha-*` and opens nothing else. The whole cycle: `docs/INTEL-CYCLE.md`.
+
+### 8.6 Limits
 
 - Engines evaluate by event time. Events that arrive late, after an ANTEX or store outage, are kept but may not raise an alert.
 - Loki evaluates once a minute and lists only what fires now; history of alerts needs an Alertmanager. Without one, alerts show only in the console.
