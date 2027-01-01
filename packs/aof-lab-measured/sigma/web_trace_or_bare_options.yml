@@ -1,0 +1,29 @@
+title: TRACE Or OPTIONS Without A Browser Preflight
+id: 7eaeb8eb-1e18-5348-9378-557b66367277
+status: experimental
+description: >-
+  A TRACE request, or an OPTIONS request whose header names show no Access-Control-Request-Method. Browsers always send that header. 42 of 117 lab workers sent a bare OPTIONS.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  trace:
+    cs-method: TRACE
+  options:
+    cs-method: OPTIONS
+    cs-header-names|contains: host
+  preflight:
+    cs-header-names|contains: access-control-request-method
+  condition: trace or (options and not preflight)
+falsepositives:
+  - WebDAV and office clients ask for OPTIONS. Exclude the paths that serve them
+  - Health checks set to OPTIONS
+  - Without the header names in the log only the TRACE half works
+level: low

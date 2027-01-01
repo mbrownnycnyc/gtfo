@@ -29,3 +29,20 @@ schema_config:
 limits_config:
   allow_structured_metadata: true
   retention_period: 336h
+
+# Runs the detection rules that GTFO's approvers released (spec section 8). GTFO writes the files; they
+# are shared through the gtfo-rules volume, because Loki's rule API needs an object store.
+# Without an Alertmanager the alerts show only in the GTFO console.
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /rules
+  rule_path: /tmp/loki-rules
+  evaluation_interval: 1m
+  poll_interval: 1m
+  # alertmanager_url: http://alertmanager.example.lan:9093
+  # enable_alertmanager_v2: true
+  ring:
+    kvstore:
+      store: inmemory

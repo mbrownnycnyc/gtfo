@@ -152,6 +152,9 @@ export class Hub {
   private readonly dryRunOpts?: DryRunOptions;
   private readonly renderOpts?: RenderOptions;
   private readonly opening = new Set<string>();
+  private readonly antexBatches = new Set<string>();
+  private antexLastSeen: string | null = null;
+  private antexLost = 0;
   private sweeping = false;
   private telemetryErrors = 0;
   private telemetryLastError: string | null = null;
@@ -721,6 +724,28 @@ export class Hub {
     if (state === "pre_suspect") this.ingest([mkEvent("ingest", { event: "leadup_ingested", client, detail: `${entries.length} entries` })]);
   }
 
+  // ANTEX's own event record (spec 3.4): state changes, decoy activity, requests of clients it suspects.
+  // Kept apart from `stage`, so that none of it counts as benign history for a replay. Throws when the
+  // store is down: ANTEX then keeps its place in the log and sends the batch again.
+  async ingestAntex(batch: string, events: Record<string, unknown>[], lost: number): Promise<{ stored: number; duplicate: boolean }> {
+    if (this.antexBatches.has(batch)) return { stored: 0, duplicate: true };
+    const records: TelemetryRecord[] = events.map((e) => ({
+      ts: isoOrNow(e.ts), client: String(e.client ?? "unknown").slice(0, 128), event: String(e.event ?? "event").slice(0, 64), component: "antex",
+      labels: { antex_state: "", source: "antex" }, data: e,
+    }));
+    try { await this.store.push(records); } catch (e) {
+      // Records that the store will never take (too old, malformed) must not block everything after them.
+      if (!/failed: 4(?!29)\d\d/.test((e as Error).message)) throw e;
+      this.telemetryErrors += records.length;
+      this.telemetryLastError = (e as Error).message.slice(0, 200);
+    }
+    this.antexBatches.add(batch);
+    if (this.antexBatches.size > 2_000) this.antexBatches.delete(this.antexBatches.values().next().value!);
+    this.antexLastSeen = new Date().toISOString();
+    if (lost > 0) { this.antexLost += lost; this.ingest([mkEvent("ingest", { event: "antex_telemetry_gap", client: "control", detail: `ANTEX lost ${lost} bytes of its event log before they were sent` })]); }
+    return { stored: records.length, duplicate: false };
+  }
+
   // Relay external sensor signals to ANTEX (spec section 3.3).
   async relaySensorSignals(signals: Record<string, unknown>[]): Promise<{ relayed: number; stored: number }> {
     const records: TelemetryRecord[] = signals.map((sig) => ({
@@ -829,6 +854,7 @@ export class Hub {
       reviews: { pending: [...this.reviews.values()].filter((v) => v.status === "pending").length },
       mr_problems: fs.filter((f) => f.mr_error || f.auto_merge?.startsWith("failed")).length,
       telemetry: { failed_records: this.telemetryErrors, last_error: this.telemetryLastError },
+      antex_telemetry: { last_seen: this.antexLastSeen, lost_bytes: this.antexLost },
       safety: {
         allowlist_cidrs: this.planner.config.allowlistCidrs.length,
         management_cidrs: this.planner.config.managementCidrs.length,

@@ -1,0 +1,25 @@
+title: ARTEX Named In CloudTrail User Agent
+id: 82540bca-37a0-556c-ad3e-d850278db266
+status: experimental
+description: >-
+  An AWS API call names ARTEX in its user agent, which means a credential of yours is in use.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.initial-access
+  - attack.t1078.004
+  - gtfo.aof
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    userAgent|re|i: '(^|[^a-z])(artex|artx)($|[^a-z]|recon|verify|probe|fleet|worker)'
+  excluded:
+    userAgent|contains: 'artex-detector'
+  condition: selection and not excluded
+falsepositives:
+  - A booked test that uses ARTEX, your own ARTREKHA run included. Check address, hours and marker
+level: critical

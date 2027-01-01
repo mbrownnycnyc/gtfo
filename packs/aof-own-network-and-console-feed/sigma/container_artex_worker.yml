@@ -1,0 +1,33 @@
+title: ARTEX Worker Container Started
+id: ba8ced9f-a9ea-526a-83c8-620381663d6b
+status: experimental
+description: >-
+  A container or image name ARTEX uses on the machine that runs it. Includes the two images ThreatDefence reports as backdoored; isolate any machine that ran those.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.resource-development
+  - attack.t1588.002
+  - attack.t1204.003
+  - gtfo.aof
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  runtime:
+    Image|endswith:
+      - '/docker'
+      - '/podman'
+      - '/nerdctl'
+  name:
+    CommandLine|contains:
+      - 'artex-worker-'
+      - 'ARTEX_PG_DSN'
+      - 'tomicdd/artex'
+      - 'congdonglinux/artex'
+  condition: runtime and name
+falsepositives:
+  - Your approved red team
+level: high

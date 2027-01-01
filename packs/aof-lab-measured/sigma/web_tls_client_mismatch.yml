@@ -1,0 +1,31 @@
+title: User Agent And TLS Client Disagree
+id: c7294aaa-6bdc-5863-b02e-72f69d5ae685
+status: experimental
+description: >-
+  The user agent says curl, Python or Wget while the cipher list is the one Go offers, or it says Chrome while the list has no GREASE value. Seen on the first request of 90 of 90 ARTEX and 90 of 90 ASTEROID lab attacks over HTTPS. The strongest sign in this pack. Needs the offered cipher list from the hop that ends the client's TLS, as nginx writes it in ssl_ciphers.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.stealth
+  - attack.t1036
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  library_agent:
+    cs-user-agent|re: '^(curl/|Wget|Python-urllib|python-requests)|aiohttp'
+  go_hello:
+    tls-client-ciphers|startswith: 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384'
+  chrome_agent:
+    cs-user-agent|contains: 'Chrome/'
+    tls-client-ciphers|contains: ':'
+  grease:
+    tls-client-ciphers|re|i: '0x[0-9a-f]a[0-9a-f]a'
+  condition: (library_agent and go_hello) or (chrome_agent and not grease)
+falsepositives:
+  - Company proxies that open TLS and are written in Go
+  - Behind a CDN the cipher list is that of the CDN. Log at the first hop
+  - Old or special builds of Chromium, and privacy tools that change the user agent
+level: high

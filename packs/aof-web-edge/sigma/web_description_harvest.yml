@@ -1,0 +1,47 @@
+title: API Description Or Source Map Fetched
+id: 47378145-2ecb-565d-a67b-45d248456052
+name: aof_api_description_fetch
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|endswith:
+      - '.js.map'
+      - '/openapi.json'
+      - '/swagger.json'
+      - '/redoc'
+      - '/runtime-config.json'
+      - '/app-config.json'
+    sc-status: 200
+  condition: selection
+level: informational
+---
+title: One Client Harvests API Descriptions And Source Maps
+id: 62c0ac57-63e3-5981-b2a2-f5e6bd221ac3
+status: experimental
+description: >-
+  One address fetches three or more different source maps, API descriptions or runtime configuration files in ten minutes.
+references:
+  - https://stopartex.com/ttps
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1592
+  - gtfo.aof
+correlation:
+  type: value_count
+  rules:
+    - aof_api_description_fetch
+  group-by:
+    - c-ip
+  timespan: 10m
+  condition:
+    field: cs-uri-stem
+    gte: 3
+falsepositives:
+  - Developers with browser tools open
+  - Error-tracking services that fetch source maps
+level: medium

@@ -1,0 +1,42 @@
+{
+  "id": "aof-own-network-and-console-feed",
+  "title": "ARTEX on our network, and console addresses",
+  "status": "draft",
+  "source": {
+    "name": "StopARTEX (aggregator) and the primary reports it cites",
+    "url": "https://stopartex.com/what-to-do",
+    "retrieved": "2027-01-01",
+    "pattern": "oneshot"
+  },
+  "action": "alert",
+  "auto_fence": false,
+  "needs": "Proxy logs, container host process events, Suricata 7 or later on egress. A fresh address list for the last two Suricata rules.",
+  "rules": [
+    {
+      "file": "sigma/container_artex_worker.yml",
+      "level": "high",
+      "techniques": [
+        "T1204.003",
+        "T1588.002"
+      ]
+    },
+    {
+      "file": "sigma/proxy_artex_update_check.yml",
+      "level": "high",
+      "techniques": [
+        "T1588.002"
+      ]
+    }
+  ],
+  "other_files": [
+    "suricata/aof-own-network-and-console-feed.rules",
+    "tools/console_feed.py"
+  ],
+  "edge_cases": [
+    "A console address does not prove an attack. StopARTEX says only 27 of 317 attack addresses also hosted a console, so the list misses most attacks.",
+    "Addresses change hands. `tools/console_feed.py` refuses a list older than seven days. Schedule a fresh download or remove the two rules.",
+    "Never load the site's `reported-ips.txt` as a block list; the site says not to.",
+    "Do not feed this list to GTFO fences. Its own rule is at least two sources and an approver.",
+    "Your red team runs ARTEX on purpose. Keep an approved-host list next to the alert."
+  ]
+}

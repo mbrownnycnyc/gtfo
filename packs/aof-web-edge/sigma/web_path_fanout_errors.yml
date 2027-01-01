@@ -1,0 +1,43 @@
+title: Client Error Response
+id: bb03733b-2af9-5634-b132-6858f7ae102c
+name: aof_web_error
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  selection:
+    sc-status|gte: 400
+  server_error:
+    sc-status|gte: 500
+  condition: selection and not server_error
+level: informational
+---
+title: One Client Draws Many Errors Across Many Paths
+id: deaff18a-4aec-5f72-9f1b-a839c04d9ce5
+status: experimental
+description: >-
+  Fifty or more different paths answered with a 4xx for one address in a minute. Threshold adapted from Microsoft's published hunt (100 paths and 50 errors a minute).
+references:
+  - https://stopartex.com/ttps
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+  - gtfo.aof
+correlation:
+  type: value_count
+  rules:
+    - aof_web_error
+  group-by:
+    - c-ip
+  timespan: 1m
+  condition:
+    field: cs-uri-stem
+    gte: 50
+falsepositives:
+  - Broken deployments with many missing assets
+  - Many users behind one address
+  - Ordinary vulnerability scanners
+level: medium

@@ -1,0 +1,85 @@
+{
+  "id": "aof-web-edge",
+  "title": "AI attack agents at the web edge",
+  "status": "draft",
+  "source": {
+    "name": "StopARTEX (aggregator) and the primary reports it cites",
+    "url": "https://stopartex.com/what-to-do",
+    "retrieved": "2027-01-01",
+    "pattern": "oneshot"
+  },
+  "action": "alert",
+  "auto_fence": false,
+  "needs": "Web access logs with address, path, query, status and user agent. Suricata needs decrypted HTTP, so place it behind TLS termination.",
+  "rules": [
+    {
+      "file": "sigma/web_control_request.yml",
+      "level": "high",
+      "techniques": [
+        "T1595.003"
+      ]
+    },
+    {
+      "file": "sigma/web_control_request_generic.yml",
+      "level": "low",
+      "techniques": [
+        "T1595.003"
+      ]
+    },
+    {
+      "file": "sigma/web_description_harvest.yml",
+      "level": "medium",
+      "techniques": [
+        "T1592"
+      ]
+    },
+    {
+      "file": "sigma/web_nemesiis_attempt.yml",
+      "level": "high",
+      "techniques": [
+        "T1190"
+      ]
+    },
+    {
+      "file": "sigma/web_path_fanout_errors.yml",
+      "level": "medium",
+      "techniques": [
+        "T1595.003"
+      ]
+    },
+    {
+      "file": "sigma/web_shell_artifact_requested.yml",
+      "level": "critical",
+      "techniques": [
+        "T1505.003"
+      ]
+    },
+    {
+      "file": "sigma/web_ua_named.yml",
+      "level": "high",
+      "techniques": [
+        "T1595"
+      ]
+    },
+    {
+      "file": "sigma/web_ua_supporting.yml",
+      "level": "medium",
+      "techniques": [
+        "T1595"
+      ]
+    }
+  ],
+  "other_files": [
+    "suricata/aof-web-edge.rules",
+    "haproxy/aof-web-edge.cfg",
+    "hunts/agent_shape.py",
+    "hunts/logql.md"
+  ],
+  "edge_cases": [
+    "A booked ARTEX test, including ARTREKHA, sets these off. Match address, hours and the agreed marker before calling it an attack; the user agent's word 'authorized' proves nothing.",
+    "Many users can share one address (mobile networks, offices). The correlations group by address, so they alert and never fence.",
+    "Behind a CDN, `c-ip` must be the real client address or every correlation merges into one client.",
+    "One sign from `agent_shape.py` is normal for an app that reads after writing, or a developer with the API page open. The default needs two.",
+    "`web_nemesiis_attempt` and the Docker rule fit any attacker, not only AI agents."
+  ]
+}

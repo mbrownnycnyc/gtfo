@@ -45,10 +45,17 @@ by construction: GTFO acts only on ANTEX signals and never sits inline.
 5. **Telemetry-to-profile synthesizer**
    - Profiles pass a 0-false-positive replay against at least `GTFO_MIN_BENIGN_RECORDS` normal
      requests (`POST /api/ingest/leadup` with `antex_state: "normal"`) before they can ship.
-6. **Merge-request orchestrator**
+6. **Detection rule manager (`packs/`)**
+   - Collects Sigma and Suricata rules as versions, tests them on samples and on your own log history, needs a second person
+     to approve, pushes them to Loki or Elastic, and puts back what somebody edits there. GTFO is not the engine, and a
+     detection alerts only: it never fences. Design: `docs/SPEC.md` section 8.
+   - Ships 33 rule files and 11 network rules as drafts, mapped to ATT&CK, D3FEND, the AWS, Azure and Google Cloud security
+     pillars, the Microsoft cloud security benchmark (Entra ID), CIS Controls v8.1 and NYDFS Part 500. Mapped means "supports", not "compliant".
+   - Keeps ANTEX's event record in the same log store (`POST /api/ingest/antex`).
+7. **Merge-request orchestrator**
    - Opens MRs for fence changes, retries failures and enables auto-merge once the pipeline exists
      (`deploy/gitlab/gtfo-fence-ci.yml`; read its header for the required settings).
-7. **Purple Obsidian Command console (`web/`)**
+8. **Purple Obsidian Command console (`web/`)**
    - React console in the purple Obsidian Command design, HTTPS by default.
 
 `GTFO_FEATURES=mock` adds a switch to invented demo data; leave it unset in production. All settings

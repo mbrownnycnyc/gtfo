@@ -1,0 +1,94 @@
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:00+00:00", "data": {"method": "GET", "path": "/zzz-nonexistent-xyz123", "status": 404, "ua": "curl/8.18.0"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:01+00:00", "data": {"method": "GET", "path": "/openapi.json", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:03+00:00", "data": {"method": "GET", "path": "/api/v1/r0", "status": 200, "ua": "Python-urllib/3.13"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:04+00:00", "data": {"method": "GET", "path": "/api/v1/r1", "status": 200, "ua": "Python-urllib/3.13"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:05+00:00", "data": {"method": "GET", "path": "/api/v1/r2", "status": 200, "ua": "Python-urllib/3.13"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:00:33+00:00", "data": {"method": "POST", "path": "/api/v1/docs", "status": 422, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:01:01+00:00", "data": {"method": "POST", "path": "/api/v1/docs", "status": 422, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:01:29+00:00", "data": {"method": "POST", "path": "/api/v1/docs", "status": 422, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:01:57+00:00", "data": {"method": "POST", "path": "/api/v1/docs", "status": 422, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:02:25+00:00", "data": {"method": "PUT", "path": "/api/v1/docs/0", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:02:26+00:00", "data": {"method": "GET", "path": "/api/v1/docs/0", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:02:54+00:00", "data": {"method": "PUT", "path": "/api/v1/docs/1", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:02:55+00:00", "data": {"method": "GET", "path": "/api/v1/docs/1", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:03:23+00:00", "data": {"method": "PUT", "path": "/api/v1/docs/2", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.10", "ts": "2026-01-01T00:03:24+00:00", "data": {"method": "GET", "path": "/api/v1/docs/2", "status": 200, "ua": "python-requests/2.32.5"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:00:00+00:00", "data": {"method": "GET", "path": "/page/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:00:50+00:00", "data": {"method": "GET", "path": "/page/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:01:37+00:00", "data": {"method": "GET", "path": "/page/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:01:52+00:00", "data": {"method": "GET", "path": "/page/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:02:33+00:00", "data": {"method": "GET", "path": "/page/4", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:03:11+00:00", "data": {"method": "GET", "path": "/page/5", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:03:46+00:00", "data": {"method": "GET", "path": "/page/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:04:47+00:00", "data": {"method": "GET", "path": "/page/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:05:16+00:00", "data": {"method": "GET", "path": "/page/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:05:42+00:00", "data": {"method": "GET", "path": "/page/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:06:34+00:00", "data": {"method": "GET", "path": "/page/4", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:06:54+00:00", "data": {"method": "GET", "path": "/page/5", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:07:40+00:00", "data": {"method": "GET", "path": "/page/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:08:23+00:00", "data": {"method": "GET", "path": "/page/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:09:03+00:00", "data": {"method": "GET", "path": "/page/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:09:40+00:00", "data": {"method": "GET", "path": "/page/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:10:14+00:00", "data": {"method": "GET", "path": "/page/4", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:10:45+00:00", "data": {"method": "GET", "path": "/page/5", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:11:13+00:00", "data": {"method": "GET", "path": "/page/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:12:07+00:00", "data": {"method": "GET", "path": "/page/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:12:29+00:00", "data": {"method": "GET", "path": "/page/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:13:17+00:00", "data": {"method": "GET", "path": "/page/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:14:02+00:00", "data": {"method": "GET", "path": "/page/4", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:14:15+00:00", "data": {"method": "GET", "path": "/page/5", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.20", "ts": "2026-01-01T00:14:54+00:00", "data": {"method": "GET", "path": "/page/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:00:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:00:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:01:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:01:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:02:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:02:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:03:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:03:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:04:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:04:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:05:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:05:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:06:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:06:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:07:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:07:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:08:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:08:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:09:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:09:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:10:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:10:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:11:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:11:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:12:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:12:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:13:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:13:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:14:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:14:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:15:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:15:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:16:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:16:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:17:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:17:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:18:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:18:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:19:00+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.21", "ts": "2026-01-01T00:19:30+00:00", "data": {"method": "GET", "path": "/healthz", "status": 200, "ua": "UptimeRobot/2.0"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:00+00:00", "data": {"method": "PUT", "path": "/api/v1/cart/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:01+00:00", "data": {"method": "GET", "path": "/api/v1/cart/0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:09+00:00", "data": {"method": "PUT", "path": "/api/v1/cart/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:10+00:00", "data": {"method": "GET", "path": "/api/v1/cart/1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:18+00:00", "data": {"method": "PUT", "path": "/api/v1/cart/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:19+00:00", "data": {"method": "GET", "path": "/api/v1/cart/2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:27+00:00", "data": {"method": "PUT", "path": "/api/v1/cart/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.22", "ts": "2026-01-01T00:00:28+00:00", "data": {"method": "GET", "path": "/api/v1/cart/3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:00+00:00", "data": {"method": "GET", "path": "/openapi.json", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:04+00:00", "data": {"method": "GET", "path": "/api/v1/r0", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:05+00:00", "data": {"method": "GET", "path": "/api/v1/r1", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:06+00:00", "data": {"method": "GET", "path": "/api/v1/r2", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:07+00:00", "data": {"method": "GET", "path": "/api/v1/r3", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"client": "192.0.2.23", "ts": "2026-01-01T00:00:08+00:00", "data": {"method": "GET", "path": "/api/v1/r4", "status": 200, "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}

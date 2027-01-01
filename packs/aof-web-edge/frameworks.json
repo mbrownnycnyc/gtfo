@@ -1,0 +1,521 @@
+{
+ "sigma/web_control_request.yml": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_control_request_generic.yml": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_description_harvest.yml": {
+  "attack": [
+   "T1592"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_nemesiis_attempt.yml": {
+  "attack": [
+   "T1190"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_path_fanout_errors.yml": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_shell_artifact_requested.yml": {
+  "attack": [
+   "T1505.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_ua_named.yml": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_ua_supporting.yml": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260100": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-NTA"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260101": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-NTA"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260102": {
+  "attack": [
+   "T1505.003"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260103": {
+  "attack": [
+   "T1505.003"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260104": {
+  "attack": [
+   "T1190"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260105": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-NTA"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "suricata-10260106": {
+  "attack": [
+   "T1610"
+  ],
+  "d3fend": [
+   "D3-NTA"
+  ],
+  "aws_waf": [
+   "SEC05-BP03",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:06",
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-4",
+   "NS-4"
+  ],
+  "cis": [
+   "13.1",
+   "13.3"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ }
+}

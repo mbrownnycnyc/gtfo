@@ -1,0 +1,81 @@
+{
+  "id": "aof-cloud-identity",
+  "title": "AI agents in cloud and sign-in logs",
+  "status": "draft",
+  "source": {
+    "name": "StopARTEX (aggregator) and the primary reports it cites",
+    "url": "https://stopartex.com/what-to-do",
+    "retrieved": "2027-01-01",
+    "pattern": "oneshot"
+  },
+  "action": "alert",
+  "auto_fence": false,
+  "needs": "CloudTrail management events, Entra sign-in logs including service principals, Kubernetes audit logs. Secret reads are in CloudTrail management events.",
+  "rules": [
+    {
+      "file": "sigma/aws_artex_named_resource.yml",
+      "level": "high",
+      "techniques": [
+        "T1078.004",
+        "T1136.003"
+      ]
+    },
+    {
+      "file": "sigma/aws_artex_user_agent.yml",
+      "level": "critical",
+      "techniques": [
+        "T1078.004"
+      ]
+    },
+    {
+      "file": "sigma/aws_secret_read_burst.yml",
+      "level": "medium",
+      "techniques": [
+        "T1555.006"
+      ]
+    },
+    {
+      "file": "sigma/entra_control_account.yml",
+      "level": "high",
+      "techniques": [
+        "T1589"
+      ]
+    },
+    {
+      "file": "sigma/entra_control_then_admin.yml",
+      "level": "high",
+      "techniques": [
+        "T1110.001"
+      ]
+    },
+    {
+      "file": "sigma/entra_lockout_wave.yml",
+      "level": "high",
+      "techniques": [
+        "T1110.003",
+        "T1531"
+      ]
+    },
+    {
+      "file": "sigma/entra_password_guess_tool.yml",
+      "level": "high",
+      "techniques": [
+        "T1110.003"
+      ]
+    },
+    {
+      "file": "sigma/k8s_artex_named_workload.yml",
+      "level": "high",
+      "techniques": [
+        "T1610"
+      ]
+    }
+  ],
+  "other_files": [],
+  "edge_cases": [
+    "`entra_control_then_admin` needs a backend that supports ordered correlation. pySigma's Loki and Lucene backends do not.",
+    "`aws_secret_read_burst` will fire on deployments. Baseline each role before raising its level.",
+    "`entra_lockout_wave` groups the whole tenant. Split it by region or application in a large one.",
+    "Field names follow common Sigma usage for each log source. Map them to your pipeline before first use."
+  ]
+}

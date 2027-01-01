@@ -109,3 +109,18 @@ variable "feed_password" {
   sensitive   = true
   default     = ""
 }
+
+# ---- detection rules (docs/SPEC.md section 8) -------------------------------------------------
+
+variable "detect_api_key" {
+  description = "Key GTFO uses at the detection engine (GTFO_DETECT_API_KEY): an Elastic API key, or a bearer token for Loki. Empty for the bundled Loki."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "reserved_approvers" {
+  description = "Accounts that may never approve a profile or a detection, comma separated (GTFO_RESERVED_APPROVERS)."
+  type        = string
+  default     = ""
+}

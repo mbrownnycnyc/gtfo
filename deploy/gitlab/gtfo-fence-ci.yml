@@ -63,6 +63,8 @@ gtfo:verify_signature:
       for (let i = 0; i < parts.length; i += 2) {
         const [status, path] = [parts[i], parts[i + 1]];
         if (status === "A" && action !== "expire") manifest.push(`A ${path} ${sha(git("show", `${head}:${path}`))}`);
+        // A new version of a detection rule changes its file; nothing else may be changed.
+        else if (status === "M" && action === "profile" && /(^|\/)detections\/[\w./-]+$/.test(path)) manifest.push(`M ${path} ${sha(git("show", `${head}:${path}`))}`);
         else if (status === "D" && action === "expire") manifest.push(`D ${path} -`);
         else throw new Error(`Unexpected change in a GTFO ${action} MR: ${status} ${path}`);
       }

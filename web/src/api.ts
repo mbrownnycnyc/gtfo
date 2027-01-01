@@ -128,6 +128,23 @@ export type ArchitectureReportDto = {
   gtfoWiring?: { mode?: string; telemetryBackend?: string; signalSource?: string };
 };
 
+export type DetectionDto = {
+  id: string; kind: "sigma" | "suricata"; pack: string; path: string; title: string; level: string;
+  status: string; blockers: string[]; logsource: string; engine_note?: string; version: number;
+  deployed?: { v: number; at: string; by: string; where: string; error?: string };
+  running?: { state: string; detail?: string }; silent?: boolean;
+  exclusions: { id: string; field: string; value: string; reason: string; by: string; expires_at: string }[];
+  frameworks?: Record<string, string[]>;
+  mr?: { iid: number; url: string }; imported_by: string; approved_by?: string;
+  samples: { total: number; passed: number };
+  backtest?: { scanned: number; days: number; by: string; hits: { group: string; count: number; last?: string; verdict?: { verdict: string; note: string; by: string } }[] };
+};
+export type DetectionDetailDto = { description?: string; falsepositives?: string[]; native?: string; native_note?: string; versions: { v: number; text: string; approval?: { by: string } }[] };
+export type EngineConfigDto = { engine: string; url?: string; rules_dir?: string; sources: Record<string, unknown>[] };
+export type CoverageDto = { logsource: string; rules: string[]; connected: boolean; events_24h: number | null; missing_fields: string[]; note?: string };
+export type FrameworkDto = { id: string; name: string; edition: string; url: string; items: { id: string; title: string; rules: number; running: number }[] };
+export type AlertDto = { rule_id: string; title: string; level: string; group: string; since: string };
+
 export type TelemetryHealth = { ok: boolean; backend: string; detail?: string };
 
 export const api = {
@@ -164,6 +181,17 @@ export const api = {
     request<{ pushed: boolean; antexCandidateId?: string; reason?: string }>(`/api/profiles/${encodeURIComponent(id)}/push-antex`, { method: "POST", body: {} }),
   exportProfileMr: (id: string) =>
     request<{ exported: boolean; mr?: { iid: number; url: string }; reason?: string }>(`/api/profiles/${encodeURIComponent(id)}/export-mr`, { method: "POST", body: {} }),
+
+  detections: () => request<{ engine: string; sources: unknown[]; rules: DetectionDto[] }>("/api/detections"),
+  detection: (id: string) => request<DetectionDetailDto>(`/api/detections/${encodeURIComponent(id)}`),
+  detectionCoverage: () => request<{ sources: CoverageDto[] }>("/api/detections/coverage"),
+  detectionFrameworks: () => request<{ frameworks: FrameworkDto[] }>("/api/detections/frameworks"),
+  detectionAlerts: () => request<{ alerts: AlertDto[] }>("/api/detections/alerts"),
+  detectionAct: (id: string, act: string, body: unknown) => request<unknown>(`/api/detections/${encodeURIComponent(id)}/${act}`, { method: "POST", body }),
+  endExclusion: (id: string, ex: string) => request<unknown>(`/api/detections/${encodeURIComponent(id)}/exclusions/${encodeURIComponent(ex)}`, { method: "DELETE" }),
+  importPack: (pack: string, files: { path: string; content: string }[]) =>
+    request<{ rules: { path: string; result: string; detail?: string }[] }>("/api/detections/import", { method: "POST", body: { pack, files, origin: "console" } }),
+  setEngine: (cfg: unknown) => request<unknown>("/api/detections/engine", { method: "PUT", body: cfg }),
 
   architecture: () => request<{ report: ArchitectureReportDto | null }>("/api/architecture"),
 };
@@ -248,6 +276,11 @@ const MOCK_ARCH: ArchitectureReportDto = {
   gtfoWiring: { mode: "two_speed", telemetryBackend: "loki", signalSource: "antex" },
 };
 
+const MOCK_DETECTIONS: DetectionDto[] = [
+  { id: "mock-1", kind: "sigma", pack: "web-edge", path: "sigma/ua.yml", title: "Tool named in the user agent", level: "high", status: "deployed", blockers: [], logsource: "webserver", version: 2, deployed: { v: 2, at: "2026-12-13T10:00:00Z", by: "lee", where: "engine" }, running: { state: "ok" }, exclusions: [], imported_by: "dana", approved_by: "lee", samples: { total: 6, passed: 6 } },
+  { id: "mock-2", kind: "sigma", pack: "web-edge", path: "sigma/fanout.yml", title: "One client, many errors", level: "medium", status: "draft", blockers: ["1 hit(s) without a verdict"], logsource: "webserver", version: 1, exclusions: [], imported_by: "dana", samples: { total: 4, passed: 4 }, backtest: { scanned: 48210, days: 14, by: "dana", hits: [{ group: "203.0.113.9", count: 3, last: "2026-12-13T09:12:00Z" }] } },
+];
+
 const MOCK_USERS: UserDto[] = [
   { username: "admin", role: "admin", created_at: "2026-12-13T08:00:00Z", created_by: "setup" },
   { username: "operator", role: "operator", created_at: "2026-12-13T08:05:00Z", created_by: "admin" },
@@ -317,6 +350,10 @@ export function usePoll<T>(fn: () => Promise<T>, interval: number, mockEnabled =
       else if (mockFn === api.safety) setData({ config: MOCK_SAFETY } as unknown as T);
       else if (mockFn === api.profiles) setData({ candidates: MOCK_PROFILES } as unknown as T);
       else if (mockFn === api.architecture) setData({ report: MOCK_ARCH } as unknown as T);
+      else if (mockFn === api.detections) setData({ engine: "loki", sources: [], rules: MOCK_DETECTIONS } as unknown as T);
+      else if (mockFn === api.detectionCoverage) setData({ sources: [{ logsource: "webserver", rules: ["mock-1", "mock-2"], connected: true, events_24h: 3444, missing_fields: [] }, { logsource: "process_creation / linux", rules: ["mock-3"], connected: false, events_24h: null, missing_fields: [], note: "these logs are not connected" }] } as unknown as T);
+      else if (mockFn === api.detectionFrameworks) setData({ frameworks: [{ id: "cis", name: "CIS Critical Security Controls", edition: "v8.1", url: "https://www.cisecurity.org/controls", items: [{ id: "13.1", title: "Centralize Security Event Alerting", rules: 2, running: 1 }] }] } as unknown as T);
+      else if (mockFn === api.detectionAlerts) setData({ alerts: [{ rule_id: "mock-1", title: "Tool named in the user agent", level: "high", group: "203.0.113.9", since: "2026-12-13T10:02:00Z" }] } as unknown as T);
       else if (mockFn === api.users) setData(MOCK_USERS as unknown as T);
       else if (mockFn === api.telemetryHealth) setData({ ok: true, backend: "memory", detail: "mock" } as unknown as T);
       setError(null);

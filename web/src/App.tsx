@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Activity, Compass, Cpu, Fence, LogOut, Radio, Settings, Shield } from "lucide-react";
+import { Activity, Compass, Cpu, Fence, ListChecks, LogOut, Radio, Settings, Shield } from "lucide-react";
 import { api, setMockMode, usePoll, type AuthStatusDto, type Role } from "./api";
 import { OverviewView } from "./views/Overview";
 import { WatchesView } from "./views/Watches";
 import { FencesView } from "./views/Fences";
 import { SynthesizerView } from "./views/Synthesizer";
+import { DetectionsView } from "./views/Detections";
 import { CapabilitiesView } from "./views/Capabilities";
 import { SystemView } from "./views/System";
 import { SetupView } from "./views/Setup";
 
-type ViewId = "overview" | "watches" | "fences" | "synthesizer" | "capabilities" | "system";
+type ViewId = "overview" | "watches" | "fences" | "synthesizer" | "detections" | "capabilities" | "system";
 type Mod = { id: ViewId; label: string; question: string; icon: typeof Activity };
 
 const MODULES: Mod[] = [
@@ -17,6 +18,7 @@ const MODULES: Mod[] = [
   { id: "watches", label: "Signals & Lead-Up", question: "Who has ANTEX flagged, and what is their lead-up?", icon: Radio },
   { id: "fences", label: "Fences", question: "What is blocked, expiring, or pending a merge request?", icon: Fence },
   { id: "synthesizer", label: "Synthesizer", question: "What deterministic profiles passed 0-FP shadow replay?", icon: Cpu },
+  { id: "detections", label: "Detections", question: "Which log rules run, are they right, and do their logs arrive?", icon: ListChecks },
   { id: "capabilities", label: "Capabilities", question: "Which controls and sensor gaps apply to this target?", icon: Compass },
   { id: "system", label: "System", question: "What guardrails, accounts, and audit events are active?", icon: Settings },
 ];
@@ -207,6 +209,7 @@ export function App() {
           {view === "watches" && <WatchesView />}
           {view === "fences" && <FencesView canApprove={canApprove} />}
           {view === "synthesizer" && <SynthesizerView canOperate={canOperate} canApprove={canApprove} />}
+          {view === "detections" && <DetectionsView canOperate={canOperate} canApprove={canApprove} isAdmin={isAdmin} />}
           {view === "capabilities" && <CapabilitiesView />}
           {view === "system" && <SystemView isAdmin={isAdmin} />}
         </main>

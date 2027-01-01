@@ -1,0 +1,23 @@
+title: Sign-In With A Made-Up Control Account
+id: f8a68df3-54b8-5a43-911a-ad49fd4001f9
+status: experimental
+description: >-
+  Sign-in for a user name agents invent to learn what a failed sign-in looks like. No such account should exist.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1589
+  - gtfo.aof
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    UserPrincipalName|re|i: '^(zz[a-z]*[-_.]?(no[-_]?such|nonexist)|.{0,20}not-a-user@|(artex|artx)[-_])'
+  condition: selection
+falsepositives:
+  - Monitoring that tests sign-in with an invented account. Rename it or exclude its address
+level: high

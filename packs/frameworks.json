@@ -1,0 +1,162 @@
+{
+ "attack": {
+  "name": "MITRE ATT&CK Enterprise",
+  "edition": "read 2027-01-01",
+  "url": "https://attack.mitre.org/",
+  "items": {
+   "T1033": "System Owner/User Discovery",
+   "T1036": "Masquerading",
+   "T1046": "Network Service Discovery",
+   "T1053.003": "Scheduled Task/Job: Cron",
+   "T1053.006": "Scheduled Task/Job: Systemd Timers",
+   "T1059": "Command and Scripting Interpreter",
+   "T1059.001": "Command and Scripting Interpreter: PowerShell",
+   "T1059.003": "Command and Scripting Interpreter: Windows Command Shell",
+   "T1078": "Valid Accounts",
+   "T1078.004": "Valid Accounts: Cloud Accounts",
+   "T1082": "System Information Discovery",
+   "T1083": "File and Directory Discovery",
+   "T1110": "Brute Force",
+   "T1110.001": "Brute Force: Password Guessing",
+   "T1110.003": "Brute Force: Password Spraying",
+   "T1136": "Create Account",
+   "T1136.003": "Create Account: Cloud Account",
+   "T1190": "Exploit Public-Facing Application",
+   "T1204.003": "User Execution: Malicious Image",
+   "T1484.001": "Domain or Tenant Policy Modification: Group Policy Modification",
+   "T1497": "Virtualization/Sandbox Evasion",
+   "T1505.003": "Server Software Component: Web Shell",
+   "T1528": "Steal Application Access Token",
+   "T1531": "Account Access Removal",
+   "T1534": "Internal Spearphishing",
+   "T1550.001": "Use Alternate Authentication Material: Application Access Token",
+   "T1552.001": "Unsecured Credentials: Credentials In Files",
+   "T1552.004": "Unsecured Credentials: Private Keys",
+   "T1552.005": "Unsecured Credentials: Cloud Instance Metadata API",
+   "T1555.006": "Credentials from Password Stores: Cloud Secrets Management Stores",
+   "T1556.006": "Modify Authentication Process: Multi-Factor Authentication",
+   "T1565.001": "Data Manipulation: Stored Data Manipulation",
+   "T1588.002": "Obtain Capabilities: Tool",
+   "T1589": "Gather Victim Identity Information",
+   "T1592": "Gather Victim Host Information",
+   "T1595": "Active Scanning",
+   "T1595.003": "Active Scanning: Wordlist Scanning",
+   "T1610": "Deploy Container"
+  }
+ },
+ "d3fend": {
+  "name": "MITRE D3FEND",
+  "edition": "read 2027-01-01",
+  "url": "https://d3fend.mitre.org/",
+  "items": {
+   "D3-ANET": "Authentication Event Thresholding",
+   "D3-CSPP": "Client-server Payload Profiling",
+   "D3-DE": "Decoy Environment",
+   "D3-DNR": "Decoy Network Resource",
+   "D3-DP": "Decoy Persona",
+   "D3-DST": "Decoy Session Token",
+   "D3-DUC": "Decoy User Credential",
+   "D3-FCA": "File Creation Analysis",
+   "D3-IPRA": "IP Reputation Analysis",
+   "D3-ITF": "Inbound Traffic Filtering",
+   "D3-NTA": "Network Traffic Analysis",
+   "D3-PMAD": "Protocol Metadata Anomaly Detection",
+   "D3-PSA": "Process Spawn Analysis",
+   "D3-RAPA": "Resource Access Pattern Analysis",
+   "D3-SEA": "Script Execution Analysis",
+   "D3-SFA": "System File Analysis",
+   "D3-SJA": "Scheduled Job Analysis",
+   "D3-UBA": "User Behavior Analysis",
+   "D3-WSAA": "Web Session Activity Analysis"
+  }
+ },
+ "aws_waf": {
+  "name": "AWS Well-Architected, Security Pillar",
+  "edition": "Security Pillar, read 2027-01-01. The Framework edition numbers some practices differently",
+  "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/",
+  "items": {
+   "SEC04-BP01": "Configure service and application logging",
+   "SEC04-BP02": "Capture logs, findings, and metrics in standardized locations",
+   "SEC04-BP03": "Correlate and enrich security alerts",
+   "SEC05-BP03": "Implement inspection-based protection",
+   "SEC05-BP04": "Automate network protection",
+   "SEC10-BP07": "Run simulations",
+   "SEC11-BP03": "Perform regular penetration testing"
+  }
+ },
+ "azure_waf": {
+  "name": "Azure Well-Architected, Security",
+  "edition": "checklist, read 2027-01-01; titles shortened",
+  "url": "https://learn.microsoft.com/en-us/azure/well-architected/security/checklist",
+  "items": {
+   "SE:06": "Isolate, filter and control network traffic",
+   "SE:10": "Holistic monitoring with modern threat detection",
+   "SE:11": "Comprehensive security testing",
+   "SE:12": "Effective incident response procedures"
+  }
+ },
+ "gcp_waf": {
+  "name": "Google Cloud Well-Architected, Security",
+  "edition": "last reviewed by Google 2026-10-28. Principles have no numbers, so the page name is the id",
+  "url": "https://docs.cloud.google.com/architecture/framework/security",
+  "items": {
+   "preemptive-cyber-defense": "Implement preemptive cyber defense"
+  }
+ },
+ "mcsb": {
+  "name": "Microsoft cloud security benchmark (Entra ID and Azure)",
+  "edition": "v1, read 2027-01-01. The numbers used here are the same in v2",
+  "url": "https://learn.microsoft.com/en-us/security/benchmark/azure/overview",
+  "items": {
+   "IM-6": "Use strong authentication controls",
+   "LT-1": "Enable threat detection capabilities",
+   "LT-2": "Enable threat detection for identity and access management",
+   "LT-3": "Enable logging for security investigation",
+   "LT-4": "Enable network logging for security investigation",
+   "LT-5": "Centralize security log management and analysis",
+   "NS-4": "Deploy intrusion detection/intrusion prevention systems (IDS/IPS)",
+   "NS-6": "Deploy web application firewall",
+   "PA-1": "Separate and limit highly privileged/administrative users",
+   "PV-7": "Conduct regular red team operations"
+  }
+ },
+ "cis": {
+  "name": "CIS Critical Security Controls",
+  "edition": "v8.1, read 2027-01-01",
+  "url": "https://cas.docs.cisecurity.org/",
+  "items": {
+   "10.7": "Use Behavior-Based Anti-Malware Software",
+   "13.1": "Centralize Security Event Alerting",
+   "13.10": "Perform Application Layer Filtering",
+   "13.11": "Tune Security Event Alerting Thresholds",
+   "13.2": "Deploy a Host-Based Intrusion Detection Solution",
+   "13.3": "Deploy a Network Intrusion Detection Solution",
+   "18.2": "Perform Periodic External Penetration Tests",
+   "18.4": "Validate Security Measures",
+   "18.5": "Perform Periodic Internal Penetration Tests",
+   "2.3": "Address Unauthorized Software",
+   "6.5": "Require MFA for Administrative Access",
+   "8.11": "Conduct Audit Log Reviews",
+   "8.12": "Collect Service Provider Logs",
+   "8.7": "Collect URL Request Audit Logs",
+   "8.8": "Collect Command-Line Audit Logs"
+  }
+ },
+ "nydfs": {
+  "name": "NYDFS 23 NYCRR Part 500",
+  "edition": "as amended 2023-11-01, read 2027-01-01",
+  "url": "https://www.law.cornell.edu/regulations/new-york/title-23/chapter-I/part-500",
+  "items": {
+   "500.12": "Multi-factor authentication",
+   "500.14(a)(1)": "Monitor authorized users and detect unauthorized access",
+   "500.14(a)(2)": "Protect against malicious code, including web traffic",
+   "500.14(b)(1)": "Endpoint detection and response (class A companies)",
+   "500.14(b)(2)": "Centralized logging and security event alerting (class A companies)",
+   "500.2(b)(2)": "Use defensive infrastructure",
+   "500.2(b)(3)": "Detect cybersecurity events",
+   "500.5(a)(1)": "Penetration testing at least annually",
+   "500.6(a)(2)": "Audit trails to detect and respond to cybersecurity events",
+   "500.7(c)": "Monitor privileged access activity (class A companies)"
+  }
+ }
+}
