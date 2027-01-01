@@ -16,6 +16,8 @@
    "T1078.004": "Valid Accounts: Cloud Accounts",
    "T1082": "System Information Discovery",
    "T1083": "File and Directory Discovery",
+   "T1098": "Account Manipulation",
+   "T1098.003": "Account Manipulation: Additional Cloud Roles",
    "T1110": "Brute Force",
    "T1110.001": "Brute Force: Password Guessing",
    "T1110.003": "Brute Force: Password Spraying",
@@ -23,7 +25,9 @@
    "T1136.003": "Create Account: Cloud Account",
    "T1190": "Exploit Public-Facing Application",
    "T1204.003": "User Execution: Malicious Image",
+   "T1213": "Data from Information Repositories",
    "T1484.001": "Domain or Tenant Policy Modification: Group Policy Modification",
+   "T1490": "Inhibit System Recovery",
    "T1497": "Virtualization/Sandbox Evasion",
    "T1505.003": "Server Software Component: Web Shell",
    "T1528": "Steal Application Access Token",
@@ -41,7 +45,11 @@
    "T1592": "Gather Victim Host Information",
    "T1595": "Active Scanning",
    "T1595.003": "Active Scanning: Wordlist Scanning",
-   "T1610": "Deploy Container"
+   "T1610": "Deploy Container",
+   "T1685.002": "Disable or Modify Tools: Disable or Modify Cloud Log",
+   "T1685.004": "Disable or Modify Tools: Disable or Modify Linux Audit System Log",
+   "T1685.005": "Disable or Modify Tools: Clear Windows Event Logs",
+   "T1685.006": "Disable or Modify Tools: Clear Linux or Mac System Logs"
   }
  },
  "d3fend": {

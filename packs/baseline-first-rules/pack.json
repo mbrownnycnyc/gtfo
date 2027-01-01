@@ -1,0 +1,130 @@
+{
+  "id": "baseline-first-rules",
+  "title": "First rules to turn on",
+  "status": "draft",
+  "source": {
+    "name": "GTFO baseline, written for this pack; vendor event references are linked in the rules",
+    "url": "https://attack.mitre.org/",
+    "retrieved": "2027-01-01",
+    "pattern": "oneshot"
+  },
+  "action": "alert",
+  "auto_fence": false,
+  "needs": "Any one of these is enough to start: web access logs, Entra sign-in and audit logs, AWS CloudTrail management events, the Windows security log, or process creation events from Windows (Sysmon 1 or event 4688 with the command line) and Linux. A rule without its logs stays a draft.",
+  "rules": [
+    {
+      "file": "sigma/web_attack_strings.yml",
+      "level": "medium",
+      "techniques": [
+        "T1190"
+      ]
+    },
+    {
+      "file": "sigma/web_secret_file_served.yml",
+      "level": "high",
+      "techniques": [
+        "T1552.001"
+      ]
+    },
+    {
+      "file": "sigma/web_login_guessing.yml",
+      "level": "medium",
+      "techniques": [
+        "T1110"
+      ]
+    },
+    {
+      "file": "sigma/web_server_error_burst.yml",
+      "level": "low",
+      "techniques": [
+        "T1190"
+      ]
+    },
+    {
+      "file": "sigma/entra_password_spray.yml",
+      "level": "high",
+      "techniques": [
+        "T1110.003"
+      ]
+    },
+    {
+      "file": "sigma/entra_admin_role_added.yml",
+      "level": "medium",
+      "techniques": [
+        "T1098.003"
+      ]
+    },
+    {
+      "file": "sigma/entra_mfa_removed.yml",
+      "level": "high",
+      "techniques": [
+        "T1556.006"
+      ]
+    },
+    {
+      "file": "sigma/aws_root_used.yml",
+      "level": "high",
+      "techniques": [
+        "T1078.004"
+      ]
+    },
+    {
+      "file": "sigma/aws_logging_off.yml",
+      "level": "critical",
+      "techniques": [
+        "T1685.002"
+      ]
+    },
+    {
+      "file": "sigma/aws_admin_policy_attached.yml",
+      "level": "high",
+      "techniques": [
+        "T1098.003"
+      ]
+    },
+    {
+      "file": "sigma/win_security_log_cleared.yml",
+      "level": "high",
+      "techniques": [
+        "T1685.005"
+      ]
+    },
+    {
+      "file": "sigma/win_many_accounts_one_address.yml",
+      "level": "high",
+      "techniques": [
+        "T1110.003"
+      ]
+    },
+    {
+      "file": "sigma/win_admin_group_member.yml",
+      "level": "high",
+      "techniques": [
+        "T1098"
+      ]
+    },
+    {
+      "file": "sigma/win_backups_deleted.yml",
+      "level": "critical",
+      "techniques": [
+        "T1490"
+      ]
+    },
+    {
+      "file": "sigma/lin_logging_off.yml",
+      "level": "high",
+      "techniques": [
+        "T1685.004",
+        "T1685.006"
+      ]
+    }
+  ],
+  "edge_cases": [
+    "No rule here was measured on real traffic. The thresholds are starting points: your own backtest decides.",
+    "An address shared by many people (office, VPN, mobile network) can reach the counting rules. Exclude the address for a limited time rather than raising the threshold for everybody.",
+    "Access logs hold no request bodies, so attack strings sent in a body are not seen.",
+    "The Entra and AWS rules expect the field names of the vendor's own log format. Map them if your pipeline renames fields.",
+    "The Windows process rules need the command line in the event, which Windows does not log by default.",
+    "Somebody with administrator rights can stop the log shipper itself. GTFO reports a source that went silent for 24 hours."
+  ]
+}

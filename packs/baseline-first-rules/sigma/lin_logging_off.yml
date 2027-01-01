@@ -1,0 +1,29 @@
+title: Linux Logging Switched Off Or Erased
+id: 40b4d37f-5814-597d-8833-011df60c74ca
+status: experimental
+description: >-
+  A command that stops the audit or log service, disables auditing, or deletes or empties files in /var/log or the journal.
+author: GTFO baseline pack
+date: 2027-01-01
+tags:
+  - attack.defense-evasion
+  - attack.t1685.004
+  - attack.t1685.006
+  - gtfo.baseline
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  service:
+    CommandLine|re: 'systemctl\s+(stop|disable|mask)\s+(--now\s+)?(auditd|rsyslog|syslog-ng|systemd-journald)'
+  audit:
+    CommandLine|re: 'auditctl\s+(-e\s*0|-D)'
+  erase:
+    CommandLine|re: '(rm|shred|unlink)\s+(-[A-Za-z]+\s+)*/var/log/(auth\.log|secure|syslog|messages|wtmp|btmp|lastlog|audit|journal|\*)'
+  truncate:
+    CommandLine|re: 'truncate\s+(-s\s*0|--size[= ]0)\s+/var/log/'
+  condition: service or audit or erase or truncate
+falsepositives:
+  - Log rotation scripts that were written by hand
+  - Package upgrades that restart a log service use restart, not stop, and do not match
+level: high

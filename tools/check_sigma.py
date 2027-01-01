@@ -79,7 +79,7 @@ def correlate(c, base, events):
 def main():
     bad = total = rules = 0
     ids = set()
-    for pack in sorted((ROOT / "packs").iterdir()):
+    for pack in sorted(p for p in (ROOT / "packs").iterdir() if p.is_dir()):
         cases = [json.loads(x) for x in (pack / "tests/sigma.jsonl").read_text().splitlines() if x.strip()]
         for f in sorted((pack / "sigma").glob("*.yml")):
             col = SigmaCollection.from_yaml(f.read_text())

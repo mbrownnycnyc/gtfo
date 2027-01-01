@@ -26,6 +26,26 @@
       "logsource": { "product": "windows", "category": "process_creation" },
       "selector": "{service=\"windows-sysmon\"}",
       "index": "winlogbeat-*"
+    },
+    {
+      "logsource": { "product": "azure", "service": "auditlogs" },
+      "selector": "{service=\"entra-audit\"}",
+      "index": "logs-azure.auditlogs-*"
+    },
+    {
+      "logsource": { "product": "aws", "service": "cloudtrail" },
+      "selector": "{service=\"cloudtrail\"}",
+      "index": "logs-aws.cloudtrail-*"
+    },
+    {
+      "logsource": { "product": "windows", "service": "security" },
+      "selector": "{service=\"windows-security\"}",
+      "index": "winlogbeat-*"
+    },
+    {
+      "logsource": { "product": "linux", "category": "process_creation" },
+      "selector": "{service=\"linux-process\"}",
+      "index": "auditbeat-*"
     }
   ]
 }
