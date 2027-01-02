@@ -22,7 +22,7 @@
 | Q5 | Telemetry Store & Sensor Routing | Lightweight **Loki bundled** by default when no external store exists, plus **external Loki or external Elastic** bind (`GTFO_TELEMETRY_BACKEND=loki\|elastic`); direct sensor ingest (`POST /api/ingest/signals`) logs ECS lines and relays normalized signals to ANTEX (`/api/edge/network-signals`) so ANTEX keeps classification authority. Standalone ANTEX keeps direct `suricata-feed`. |
 | Q6 | Profile Synthesizer | Deterministic invariant extractor first (v1) gated strictly by 0-benign-FP shadow replay and ANTEX two-person signing; optional local LiteLLM adds narrative/Sigma enrichment only (never bypasses deterministic checks, 0-FP replay, or signing). |
 | Q7 | Runbook & Skill Parity | Create `GTFO/.claude/skills/gtfo-runbook/` (interactive interview + purple Obsidian Command PDF runbook, wired to `analyze-service-architecture` in Step 2b) and add an optional interview + PDF Architecture Assessment export mode to `analyze-service-architecture`. Keep the 3 `build-*` skills as concise engineering workflows. |
-| Q8 | Detections & Engine (2027-01-01) | GTFO manages two things: containment signals (sections 3-4) and the **rules** of log detection (section 8): collecting, versioning, testing, two-person approval, pushing to a detection engine, and watching that the engine runs exactly what was approved. GTFO is not the engine and does not read the logs. The engine is replaceable: bundled or external Loki, Elasticsearch Watcher, Kibana detection rules, or any that pulls the signed feed. ANTEX keeps its own inline detections, which decide client state; they are not copied here. A log detection alerts, never fences. |
+| Q8 | Detections & Engine (2027-01-01) | GTFO manages two things: containment signals (sections 3-4) and the **rules** of log detection (section 8): collecting, versioning, testing, two-person approval, pushing to a detection engine, and watching that the engine runs exactly what was approved. GTFO is not the engine and does not read the logs. The engine is replaceable: bundled or external Loki, Kibana detection rules, OpenSearch Security Analytics or Alerting, or any that pulls the signed feed. ANTEX keeps its own inline detections, which decide client state; they are not copied here. A log detection alerts, never fences. |
 
 ---
 
@@ -433,9 +433,22 @@ query, and make the backtest of a waiting version void.
 | Engine | How the rule gets there | Notes |
 |---|---|---|
 | `loki` | rule file in the ruler's directory, or the ruler API | The API needs Loki with an object store. The bundled Loki uses files |
-| `elastic_watcher` | `PUT _watcher/watch/gtfo-<id>` | Watcher needs a paid Elastic licence. Alerts go to `gtfo-alerts` |
-| `elastic_rules` | Kibana detection rules API | Alerts go to Elastic Security |
+| `elastic_rules` | Kibana detection engine API, `/api/detection_engine/rules`, in the space `kibana_space` | Alerts go to Elastic Security |
+| `opensearch_security` | Security Analytics rule API (the Sigma text) and one detector per rule | Single-event rules only. See below |
+| `opensearch_alerting` | Alerting API: one monitor per rule, per bucket when the rule has an actor | Same query as the backtest. Runs every rule except sequences |
 | `none` | signed feed `detections.json` | For any other engine: convert and load it yourself |
+
+**OpenSearch.** Security Analytics gets a rule only if it runs it the way it was tested. These become Alerting monitors on the same cluster:
+rules that count events, compare numbers, exclude something, or test for an absent field; rules with a pattern it cannot take; and log
+sources with an extra filter, several indexes or an index pattern. Checked on OpenSearch 3.10.1:
+
+- It respects upper and lower case and Sigma does not. GTFO sends text tests as patterns that accept both (`[bB][aA][dD]`).
+- Its built-in log types rename fields. GTFO makes a log type `gtfo` and sends the field names of the index, so no mapping is needed there.
+- A detector takes one index or alias, no pattern such as `logs-proxy-*`. Give the log source an alias to keep its rules in Security Analytics.
+- Each exclusion of a rule would skip events that lack the field. This is why rules with `not` run as monitors.
+
+The plugins rewrite what they store. So GTFO compares a monitor with what OpenSearch returned when GTFO last wrote it, and writes the approved
+rule once more after a restart. An edit made while GTFO was down is overwritten then, and shows once as `changed`.
 
 Settings are in `<data dir>/detection-engine.json` (example: `deploy/detection-engine.example.json`), the key in `GTFO_DETECT_API_KEY`. Each
 log source says where its logs are, which field names the actor, and how fields are called.
@@ -461,4 +474,6 @@ A tool that ARTREKHA puts to use arrives as a draft rule in the pack `artrekha-t
 
 - Engines evaluate by event time. Events that arrive late, after an ANTEX or store outage, are kept but may not raise an alert.
 - Loki evaluates once a minute and lists only what fires now; history of alerts needs an Alertmanager. Without one, alerts show only in the console.
-- The Elastic adapters are tested against a stand-in, not against a live cluster.
+- The adapters were run against live servers on 2027-01-01: OpenSearch 3.10.1, and Elasticsearch with Kibana 9.6.0. Every shipped rule that
+  compiles was accepted, and test events raised alerts. No other version was tried. The automated tests use stand-ins.
+- A sequence of different rules, and a pattern with an anchor inside it, run on neither Elastic nor OpenSearch.

@@ -3,28 +3,32 @@
 // It never receives the logs themselves.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { assertCount, fieldName, fieldTest, SigmaError, toDsl, toLogql, valueOf, type FieldMap, type Logsource, type Node, type SigmaDetection } from "./sigma.ts";
+import { SecurityAnalyticsEngine, AlertingEngine } from "./opensearch.ts";
+import { call, covers, exclusionNodes, found, SearchEngine, summary, threshold } from "./search.ts";
+import { fieldName, SigmaError, toLogql, valueOf, type FieldMap, type Logsource, type SigmaDetection } from "./sigma.ts";
 
 /** Where the logs of one Sigma log source are in the engine, and what the fields are called there. */
 export type Source = {
   logsource: Logsource;
   /** Loki stream selector, e.g. {service="nginx"}. */
   selector?: string;
-  /** Elasticsearch index pattern, and an optional extra filter. */
+  /** Elasticsearch or OpenSearch index pattern, and an optional extra filter. */
   index?: string;
   filter?: Record<string, unknown>;
   map?: FieldMap;
   /** Field that names the actor, for rules without a grouping of their own. */
   entity?: string;
 };
+export const ENGINES = ["none", "loki", "elastic_rules", "opensearch_security", "opensearch_alerting"] as const;
 export type EngineConfig = {
-  engine: "none" | "loki" | "elastic_watcher" | "elastic_rules";
+  engine: (typeof ENGINES)[number];
   url?: string;
   kibana_url?: string;
+  /** Kibana space that holds the rules; `default` when unset. */
+  kibana_space?: string;
   /** Loki without an object store takes rules from files only: the ruler's rules directory. */
   rules_dir?: string;
   tenant?: string;
-  alert_index?: string;
   sources: Source[];
 };
 export type Exclusion = { id: string; field: string; value: string; cidr: boolean; reason: string; by: string; at: string; expires_at: string };
@@ -32,7 +36,7 @@ export type Compiled = { id: string; native: string; body: unknown };
 export type Hits = { scanned: number; hits: { group: string; count: number; last?: string }[]; truncated: boolean };
 export type Running = { state: "ok" | "missing" | "changed" | "failing"; detail?: string };
 export type Alert = { rule_id: string; title: string; level: string; group: string; since: string };
-type Rule = { id: string; sha256: string; d: SigmaDetection; exclude: Exclusion[] };
+export type Rule = { id: string; sha256: string; d: SigmaDetection; exclude: Exclusion[] };
 
 export interface DetectionEngine {
   readonly name: string;
@@ -44,24 +48,6 @@ export interface DetectionEngine {
   remove(id: string): Promise<void>;
   running(c: Compiled): Promise<Running>;
   alerts(): Promise<Alert[]>;
-}
-
-const exclusionNodes = (x: Exclusion[]): Node[] => x.map((e) => fieldTest(e.field, e.cidr ? ["cidr"] : [], e.value));
-const pick = (d: SigmaDetection, src: Source): string[] => d.correlation?.groupBy ?? (src.entity ? [src.entity] : []);
-const threshold = (d: SigmaDetection): number => (d.correlation ? d.correlation.count + (d.correlation.cmp === "gt" ? 1 : 0) : 1);
-
-async function call(f: typeof fetch, url: string, init: RequestInit = {}): Promise<Response> {
-  const r = await f(url, { ...init, signal: AbortSignal.timeout(60_000) });
-  if (!r.ok && r.status !== 404) throw new Error(`${init.method ?? "GET"} ${new URL(url).pathname}: HTTP ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
-  return r;
-}
-const found = (r: Response, what: string): Response => { if (r.status === 404) throw new Error(`${what}: not found (404)`); return r; };
-
-// The engine may add defaults of its own: only what GTFO sent is compared.
-function covers(have: unknown, want: unknown): boolean {
-  if (want === null || typeof want !== "object") return have === want;
-  if (Array.isArray(want)) return Array.isArray(have) && have.length === want.length && want.every((w, i) => covers(have[i], w));
-  return !!have && typeof have === "object" && Object.entries(want).every(([k, v]) => covers((have as Record<string, unknown>)[k], v));
 }
 
 // --- Loki ruler ---
@@ -199,172 +185,68 @@ export class LokiEngine implements DetectionEngine {
   }
 }
 
-function summary(scanned: number, hits: Hits["hits"], truncated: boolean): Hits {
-  hits.sort((a, b) => b.count - a.count);
-  return { scanned, hits: hits.slice(0, 200), truncated: truncated || hits.length > 200 };
-}
+// --- Elastic Security: detection rules in Kibana ---
 
-// --- Elasticsearch: Watcher, or Kibana detection rules ---
-
-type Bucket = { key: unknown; doc_count: number; last?: { value_as_string?: string }; a?: { buckets: unknown[] }; b?: { buckets: unknown[] } };
-
-export class ElasticEngine implements DetectionEngine {
-  readonly name: string;
-  private readonly cfg: EngineConfig;
-  private readonly url: string;
-  private readonly headers: Record<string, string>;
-  private readonly f: typeof fetch;
+export class ElasticEngine extends SearchEngine implements DetectionEngine {
+  private readonly kib: string;
+  private readonly space: string;
+  private readonly actors: string[];
   constructor(cfg: EngineConfig, key?: string, f: typeof fetch = fetch) {
-    if (!cfg.url) throw new Error(`detection engine ${cfg.engine}: url is required`);
-    if (cfg.engine === "elastic_rules" && !cfg.kibana_url) throw new Error("detection engine elastic_rules: kibana_url is required");
-    this.name = cfg.engine;
-    this.cfg = cfg;
-    this.url = cfg.url.replace(/\/+$/, "");
-    this.headers = { "Content-Type": "application/json", ...(key ? { Authorization: `ApiKey ${key}` } : {}) };
-    this.f = f;
-  }
-
-  private index(src: Source): string {
-    if (!src.index) throw new SigmaError("the log source has no Elasticsearch index");
-    return src.index;
-  }
-  private filter(r: Rule, src: Source): Record<string, unknown> {
-    assertCount(r.d);
-    const not = exclusionNodes(r.exclude).map((n) => toDsl(n, src.map));
-    return { bool: { filter: [toDsl(r.d.base[0].tree, src.map), ...(src.filter ? [src.filter] : [])], ...(not.length ? { must_not: not } : {}) } };
-  }
-  private terms(fields: string[], map?: FieldMap): Record<string, unknown> {
-    const f = fields.map((x) => fieldName(x, map));
-    return f.length === 1 ? { terms: { field: f[0], size: 1000 } } : { multi_terms: { terms: f.map((field) => ({ field })), size: 1000 } };
+    super(cfg, key ? `ApiKey ${key}` : undefined, f);
+    if (!cfg.kibana_url) throw new Error("detection engine elastic_rules: kibana_url is required");
+    this.space = cfg.kibana_space ?? "default";
+    this.actors = [...new Set([...cfg.sources.flatMap((s) => (s.entity ? [fieldName(s.entity, s.map)] : [])), "source.ip"])];
+    this.kib = `${cfg.kibana_url.replace(/\/+$/, "")}${this.space === "default" ? "" : `/s/${this.space}`}/api/detection_engine/rules`;
   }
 
   compile(r: Rule, src: Source): Compiled {
     const { d } = r, c = d.correlation, query = this.filter(r, src), n = threshold(d);
     const span = c ? c.spanMs / 1000 : 300, every = Math.max(60, Math.min(span, 300));
-    if (this.cfg.engine === "elastic_rules") {
-      const level = d.level === "informational" ? "low" : d.level;
-      const body = {
-        rule_id: `gtfo-${r.id}`, name: `GTFO: ${d.title}`, description: d.description || d.title, enabled: true,
-        risk_score: { low: 21, medium: 47, high: 73, critical: 99 }[level], severity: level,
-        // Looks back a little further than it has to: logs arrive late.
-        interval: `${every}s`, from: `now-${span + every + 60}s`, index: this.index(src).split(","),
-        query: "*:*", language: "kuery", filters: [{ meta: { disabled: false, negate: false, alias: "GTFO", type: "custom", key: "query" }, query }],
-        tags: ["GTFO", `gtfo-sha256:${r.sha256.slice(0, 16)}`, ...d.tags],
-        ...(c ? { type: "threshold", threshold: { field: c.groupBy.map((g) => fieldName(g, src.map)), value: c.field ? 1 : n, cardinality: c.field ? [{ field: fieldName(c.field, src.map), value: n }] : [] } } : { type: "query" }),
-      };
-      return { id: r.id, native: JSON.stringify(body, null, 2), body };
-    }
-    const group = pick(d, src);
-    const distinct = c?.field ? { n: { cardinality: { field: fieldName(c.field, src.map) } } } : {};
-    const keep = { keep: { bucket_selector: { buckets_path: { n: c?.field ? "n" : "_count" }, script: `params.n >= ${n}` } } };
+    const level = d.level === "informational" ? "low" : d.level;
     const body = {
-      metadata: { gtfo_rule_id: r.id, gtfo_sha256: r.sha256, title: d.title, level: d.level },
-      trigger: { schedule: { interval: `${every}s` } },
-      input: { search: { request: { indices: this.index(src).split(","), body: {
-        size: 0, query: { bool: { filter: [{ range: { "@timestamp": { gte: `now-${span + (c ? 0 : every)}s` } } }, query] } },
-        ...(group.length ? { aggs: { g: { ...this.terms(group, src.map), aggs: { ...distinct, ...keep } } } } : {}),
-      } } } },
-      condition: group.length
-        ? { array_compare: { "ctx.payload.aggregations.g.buckets": { path: "doc_count", gte: { value: 1 } } } }
-        : { compare: { "ctx.payload.hits.total": { gte: 1 } } },
-      throttle_period: `${Math.max(span, 900)}s`,
-      actions: { record: {
-        transform: { script: { lang: "painless", source: "def g = []; if (ctx.payload.aggregations != null) { for (b in ctx.payload.aggregations.g.buckets) { g.add(b.key_as_string != null ? b.key_as_string : b.key.toString()) } } return ['@timestamp': ctx.trigger.triggered_time, 'rule_id': ctx.metadata.gtfo_rule_id, 'title': ctx.metadata.title, 'level': ctx.metadata.level, 'group': g]" } },
-        index: { index: this.cfg.alert_index ?? "gtfo-alerts" },
-      } },
+      rule_id: `gtfo-${r.id}`, name: `GTFO: ${d.title}`, description: d.description || d.title, enabled: true,
+      risk_score: { low: 21, medium: 47, high: 73, critical: 99 }[level], severity: level,
+      // Looks back a little further than it has to: logs arrive late.
+      interval: `${every}s`, from: `now-${span + every + 60}s`, index: this.index(src).split(","),
+      query: "*:*", language: "kuery", filters: [{ meta: { disabled: false, negate: false, alias: "GTFO", type: "custom", key: "query" }, query }],
+      tags: ["GTFO", `gtfo-sha256:${r.sha256.slice(0, 16)}`, ...d.tags],
+      ...(c ? { type: "threshold", threshold: { field: c.groupBy.map((g) => fieldName(g, src.map)), value: c.field ? 1 : n, cardinality: c.field ? [{ field: fieldName(c.field, src.map), value: n }] : [] } } : { type: "query" }),
     };
     return { id: r.id, native: JSON.stringify(body, null, 2), body };
   }
 
-  private async search(index: string, body: unknown): Promise<{ hits: { total: { value: number } | number; hits: { _source: Record<string, unknown> }[] }; aggregations?: { g?: { buckets: Bucket[]; sum_other_doc_count?: number }; last?: { value_as_string?: string } } }> {
-    const r = await call(this.f, `${this.url}/${index}/_search?ignore_unavailable=true&allow_no_indices=true`, { method: "POST", headers: this.headers, body: JSON.stringify(body) });
-    return found(r, `index ${index}`).json() as never;
+  private kibana(query = "", method = "GET", body?: unknown): Promise<Response> {
+    return call(this.f, this.kib + query, { method, headers: { ...this.headers, "kbn-xsrf": "gtfo" }, body: body === undefined ? undefined : JSON.stringify(body) });
   }
-
-  async backtest(r: Rule, src: Source, days: number): Promise<Hits> {
-    const index = this.index(src), c = r.d.correlation, group = pick(r.d, src);
-    const since = { range: { "@timestamp": { gte: `now-${days}d` } } };
-    const last = { last: { max: { field: "@timestamp" } } };
-    // Any window of the rule's length lies inside one window of twice that length, in one of two rows that
-    // overlap by half. That can report a little too much, never too little: right for a gate.
-    const row = (offset: number) => ({
-      date_histogram: { field: "@timestamp", fixed_interval: `${(c!.spanMs * 2) / 1000}s`, offset: `${offset}s`, min_doc_count: threshold(r.d) },
-      aggs: {
-        ...(c!.field ? { n: { cardinality: { field: fieldName(c!.field, src.map) } } } : {}),
-        keep: { bucket_selector: { buckets_path: { n: c!.field ? "n" : "_count" }, script: `params.n >= ${threshold(r.d)}` } },
-      },
-    });
-    const aggs = group.length ? { g: { ...this.terms(group, src.map), aggs: { ...last, ...(c ? { a: row(0), b: row(c.spanMs / 1000) } : {}) } } } : last;
-    const [all, out] = await Promise.all([
-      this.search(index, { size: 0, track_total_hits: true, query: { bool: { filter: [since, ...(src.filter ? [src.filter] : [])] } } }),
-      this.search(index, { size: 0, track_total_hits: true, query: { bool: { filter: [since, this.filter(r, src)] } }, aggs }),
-    ]);
-    const total = (x: typeof all) => (typeof x.hits.total === "number" ? x.hits.total : x.hits.total.value);
-    const buckets = out.aggregations?.g?.buckets ?? [];
-    const hits = group.length
-      ? buckets.map((b) => ({ group: [b.key].flat().join(" | "), count: c ? Math.max(b.a?.buckets.length ?? 0, b.b?.buckets.length ?? 0) : b.doc_count, last: b.last?.value_as_string })).filter((h) => h.count > 0)
-      : total(out) ? [{ group: "(all)", count: total(out), last: out.aggregations?.last?.value_as_string }] : [];
-    // A rule grouped by a field that the matching events do not carry would look clean.
-    const grouped = buckets.reduce((n, b) => n + b.doc_count, 0) + (out.aggregations?.g?.sum_other_doc_count ?? 0);
-    return summary(total(all), hits, (out.aggregations?.g?.sum_other_doc_count ?? 0) > 0 || (group.length > 0 && grouped < total(out)));
-  }
-
-  async sample(src: Source, hours: number): Promise<{ count: number; events: Record<string, unknown>[] }> {
-    const out = await this.search(this.index(src), { size: 100, track_total_hits: true, sort: [{ "@timestamp": "desc" }], query: { bool: { filter: [{ range: { "@timestamp": { gte: `now-${hours}h` } } }, ...(src.filter ? [src.filter] : [])] } } });
-    return { count: typeof out.hits.total === "number" ? out.hits.total : out.hits.total.value, events: out.hits.hits.map((h) => h._source) };
-  }
-
-  private kibana(path: string, method = "GET", body?: unknown): Promise<Response> {
-    return call(this.f, `${this.cfg.kibana_url!.replace(/\/+$/, "")}${path}`, { method, headers: { ...this.headers, "kbn-xsrf": "gtfo" }, body: body === undefined ? undefined : JSON.stringify(body) });
-  }
-  private watch(id: string): string { return `${this.url}/_watcher/watch/gtfo-${id}`; }
 
   async put(c: Compiled): Promise<void> {
-    if (this.cfg.engine === "elastic_rules") {
-      const r = await this.kibana("/api/detection_engine/rules", "PUT", c.body);
-      if (r.status === 404) found(await this.kibana("/api/detection_engine/rules", "POST", c.body), "Kibana detection rules");
-      return;
-    }
-    found(await call(this.f, this.watch(c.id), { method: "PUT", headers: this.headers, body: JSON.stringify(c.body) }), "Watcher");
+    const r = await this.kibana("", "PUT", c.body);
+    if (r.status === 404) found(await this.kibana("", "POST", c.body), "Kibana detection rules");
   }
 
-  async remove(id: string): Promise<void> {
-    if (this.cfg.engine === "elastic_rules") await this.kibana(`/api/detection_engine/rules?rule_id=gtfo-${id}`, "DELETE");
-    else await call(this.f, this.watch(id), { method: "DELETE", headers: this.headers });
-  }
+  async remove(id: string): Promise<void> { await this.kibana(`?rule_id=gtfo-${id}`, "DELETE"); }
 
   async running(c: Compiled): Promise<Running> {
-    if (this.cfg.engine === "elastic_rules") {
-      const r = await this.kibana(`/api/detection_engine/rules?rule_id=gtfo-${c.id}`);
-      if (r.status === 404) return { state: "missing" };
-      const have = await r.json() as { enabled?: boolean; execution_summary?: { last_execution?: { status?: string; message?: string } } };
-      if (!covers(have, c.body)) return { state: "changed", detail: have.enabled === false ? "switched off in Kibana" : "edited in Kibana" };
-      const last = have.execution_summary?.last_execution;
-      return last?.status === "failed" ? { state: "failing", detail: last.message?.slice(0, 200) } : { state: "ok" };
-    }
-    const r = await call(this.f, this.watch(c.id), { headers: this.headers });
+    const r = await this.kibana(`?rule_id=gtfo-${c.id}`);
     if (r.status === 404) return { state: "missing" };
-    const have = await r.json() as { status?: { state?: { active?: boolean }; execution_state?: string }; watch?: Record<string, unknown> };
-    if (have.status?.state?.active === false) return { state: "changed", detail: "switched off in Watcher" };
-    const want = c.body as { metadata: unknown; condition: unknown; input: { search: { request: { body: unknown } } } };
-    const input = (have.watch?.input as typeof want.input | undefined)?.search?.request?.body;
-    if (!covers(have.watch?.metadata, want.metadata) || !covers(have.watch?.condition, want.condition) || !covers(input, want.input.search.request.body)) return { state: "changed", detail: "edited in Watcher" };
-    return have.status?.execution_state === "failed" ? { state: "failing" } : { state: "ok" };
+    const have = await r.json() as { enabled?: boolean; execution_summary?: { last_execution?: { status?: string; message?: string } } };
+    if (!covers(have, c.body)) return { state: "changed", detail: have.enabled === false ? "switched off in Kibana" : "edited in Kibana" };
+    const last = have.execution_summary?.last_execution;
+    return last?.status === "failed" ? { state: "failing", detail: last.message?.slice(0, 200) } : { state: "ok" };
   }
 
   async alerts(): Promise<Alert[]> {
-    const kib = this.cfg.engine === "elastic_rules";
-    const out = await this.search(kib ? ".alerts-security.alerts-*" : this.cfg.alert_index ?? "gtfo-alerts", {
+    const out = await this.search(`.alerts-security.alerts-${this.space}`, {
       size: 100, sort: [{ "@timestamp": { order: "desc", unmapped_type: "date" } }],
-      query: { bool: { filter: [{ range: { "@timestamp": { gte: "now-24h" } } }, ...(kib ? [{ term: { "kibana.alert.rule.tags": "GTFO" } }] : [])] } },
+      query: { bool: { filter: [{ range: { "@timestamp": { gte: "now-24h" } } }, { term: { "kibana.alert.rule.tags": "GTFO" } }] } },
     });
     return out.hits.hits.map(({ _source: s }) => {
-      const v = (k: string) => valueOf(s, k);
-      if (!kib) return { rule_id: String(s.rule_id), title: String(s.title), level: String(s.level), group: [s.group].flat().join(", "), since: String(s["@timestamp"]) };
-      const terms = v("kibana.alert.threshold_result.terms");
+      const v = (k: string) => valueOf(s, k), terms = (v("kibana.alert.threshold_result") as { terms?: unknown } | undefined)?.terms ?? v("kibana.alert.threshold_result.terms");
+      // A single-event alert is a copy of the event: the actor is in the field that its log source names.
+      const actor = this.actors.map(v).find((x) => x !== undefined && x !== null);
       return {
         rule_id: String(v("kibana.alert.rule.rule_id")).replace(/^gtfo-/, ""), title: String(v("kibana.alert.rule.name")).replace(/^GTFO: /, ""), level: String(v("kibana.alert.severity")),
-        group: Array.isArray(terms) ? terms.map((t) => String((t as { value?: unknown }).value)).join(" | ") : String(v("source.ip") ?? ""), since: String(s["@timestamp"]),
+        group: Array.isArray(terms) ? terms.map((t) => String((t as { value?: unknown }).value)).join(" | ") : String(actor ?? ""), since: String(s["@timestamp"]),
       };
     });
   }
@@ -382,16 +264,23 @@ export const antexSource = (backend: string): Source => ({
 
 export function parseEngineConfig(v: unknown): EngineConfig {
   const c = v as EngineConfig;
-  if (!c || typeof c !== "object" || !["none", "loki", "elastic_watcher", "elastic_rules"].includes(c.engine)) throw new Error("detection engine: engine must be none, loki, elastic_watcher or elastic_rules");
+  if (!c || typeof c !== "object" || !ENGINES.includes(c.engine)) throw new Error(`detection engine: engine must be one of ${ENGINES.join(", ")}`);
   for (const u of [c.url, c.kibana_url]) if (u !== undefined && !/^https?:\/\//.test(u)) throw new Error("detection engine: a URL must start with http:// or https://");
   if (!Array.isArray(c.sources)) throw new Error("detection engine: sources must be a list");
-  for (const s of c.sources) if (!s?.logsource || !(s.selector || s.index)) throw new Error("detection engine: each source needs a logsource and a selector (Loki) or an index (Elastic)");
+  for (const s of c.sources) if (!s?.logsource || !(s.selector || s.index)) throw new Error("detection engine: each source needs a logsource and a selector (Loki) or an index (Elastic, OpenSearch)");
   if (c.tenant !== undefined && !/^[A-Za-z0-9_-]{1,64}$/.test(c.tenant)) throw new Error("detection engine: tenant has unexpected characters");
+  if (c.kibana_space !== undefined && !/^[a-z0-9_-]{1,64}$/.test(c.kibana_space)) throw new Error("detection engine: kibana_space has unexpected characters");
   return c;
 }
 
 export function createEngine(cfg: EngineConfig, key?: string, f: typeof fetch = fetch): DetectionEngine | null {
-  return cfg.engine === "none" ? null : cfg.engine === "loki" ? new LokiEngine(cfg, key, f) : new ElasticEngine(cfg, key, f);
+  switch (cfg.engine) {
+    case "none": return null;
+    case "loki": return new LokiEngine(cfg, key, f);
+    case "elastic_rules": return new ElasticEngine(cfg, key, f);
+    case "opensearch_security": return new SecurityAnalyticsEngine(cfg, key, f);
+    case "opensearch_alerting": return new AlertingEngine(cfg, key, f);
+  }
 }
 
 /** The source that carries a rule's logs: every key that both name must agree, the most specific wins. */

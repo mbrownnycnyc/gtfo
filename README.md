@@ -46,7 +46,7 @@ by construction: GTFO acts only on ANTEX signals and never sits inline.
    - Profiles pass a 0-false-positive replay against at least `GTFO_MIN_BENIGN_RECORDS` normal
      requests (`POST /api/ingest/leadup` with `antex_state: "normal"`) before they can ship.
 6. **Detection rule manager (`packs/`)**
-   - Keeps, tests, approves and deploys log detection rules on Loki or Elastic. See [below](#detection-rule-manager).
+   - Keeps, tests, approves and deploys log detection rules on Loki, Elastic or OpenSearch. See [below](#detection-rule-manager).
    - Keeps ANTEX's event record in the same log store (`POST /api/ingest/antex`).
 7. **Merge-request orchestrator**
    - Opens MRs for fence changes, retries failures and enables auto-merge once the pipeline exists
@@ -80,12 +80,13 @@ rules, and you can replace that system without losing rules, history or approval
 | Engine | How rules get there |
 |---|---|
 | `loki` | rule files of the Loki ruler, or its API |
-| `elastic_rules` | detection rules in Kibana (Elastic Security) |
-| `elastic_watcher` | Elasticsearch Watcher |
+| `elastic_rules` | Kibana's detection engine API (Elastic Security) |
+| `opensearch_security` | OpenSearch Security Analytics: a Sigma rule and a detector each. Rules it cannot run become Alerting monitors |
+| `opensearch_alerting` | one monitor per rule in the OpenSearch Alerting plugin |
 | `none` | you fetch the signed feed `/api/feeds/detections.json` and load it into any other system |
 
-Suricata sensors fetch `/api/feeds/suricata.rules`, which is signed as well. The Elastic adapters are tested against a stand-in, not yet against
-a live cluster.
+Suricata sensors fetch `/api/feeds/suricata.rules`, which is signed as well. The Elastic and OpenSearch adapters were checked
+against live servers (Elasticsearch and Kibana 9.6.0, OpenSearch 3.10.1).
 
 ### Shipped packs
 

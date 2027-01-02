@@ -420,7 +420,110 @@ export function toDsl(n: Node, map?: FieldMap): Dsl {
   const ci = t.flags.includes("i");
   if (t.n !== undefined) return { term: { [f]: t.n } }; // also right when the field is mapped as a number
   if (t.glob !== undefined) return { wildcard: { [f]: { value: t.glob, case_insensitive: ci } } };
-  return { regexp: { [f]: { value: lucene(t.source, n.field), case_insensitive: ci, flags: "NONE" } } };
+  const rx = lucene(t.source, n.field);
+  return { regexp: { [f]: { value: ci ? foldSets(rx) : rx, case_insensitive: ci, flags: "NONE", max_determinized_states: 100_000 } } };
+}
+
+// --- OpenSearch Security Analytics ---
+
+// Its Sigma backend respects upper and lower case, which Sigma and the backtest do not. It also doubles every
+// backslash in a pattern and rewrites spaces and quotes. So a pattern goes there without any of them: a character
+// that needs it is written as the overlap of two sets, `/` as `([.-0]&[^.0])`.
+const AWKWARD = new Set(["/", '"', " ", "-", "\t", "\n", "\r"]);
+const near = (c: string, by: number): string => String.fromCharCode(c.charCodeAt(0) + by);
+const edges = (c: string): [string, string] => (c === "\t" || c === "\n" || c === "\r" ? ["\x08", "\x0e"] : c === " " ? ["\x1f", "!"] : [near(c, -1), near(c, 1)]);
+const between = (c: string): string => { const [a, z] = edges(c); return [...Array(z.charCodeAt(0) - a.charCodeAt(0) + 1).keys()].map((k) => near(a, k)).filter((x) => x !== c).join(""); };
+const only = (c: string): string => { const [a, z] = edges(c); return `([${a}-${z}]&[^${between(c)}])`; };
+const butNot = (c: string): string => { const [a, z] = edges(c); return `([^${a}-${z}]|[${between(c)}])`; };
+
+function literal(c: string, ci: boolean, field: string): string {
+  if (ci && /[A-Za-z]/.test(c)) return `[${c.toLowerCase()}${c.toUpperCase()}]`;
+  if (c === "]") return bad(`${field}: OpenSearch cannot take a literal ] in a pattern`);
+  if (c === "-") return c;
+  return AWKWARD.has(c) ? only(c) : /[.?+*|{}()[#@&<>~]/.test(c) ? `[${c}]` : c; // a lone backslash arrives doubled: as a literal one
+}
+
+const LETTERS = /^([a-z]-[a-z]|[A-Z]-[A-Z]|[a-z]|[A-Z])$/;
+/** The members of a set, from after its [ to its ]: single characters and ranges. */
+function members(rx: string, from: number): { not: boolean; items: string[]; end: number } {
+  let i = from; const not = rx[i] === "^", items: string[] = [];
+  if (not) i++;
+  const next = (): string => (rx[i] === "\\" ? rx[++i] : rx[i]);
+  for (; i < rx.length && rx[i] !== "]"; i++) {
+    const a = next();
+    if (rx[i + 1] === "-" && i + 2 < rx.length && rx[i + 2] !== "]") { i += 2; items.push(`${a}-${next()}`); } else items.push(a);
+  }
+  return { not, items, end: i };
+}
+const bothCases = (items: string[]): string[] => [...new Set(items.flatMap((m) => (LETTERS.test(m) ? [m.toLowerCase(), m.toUpperCase()] : [m])))];
+
+/** `case_insensitive` does not reach into sets: [a-z] would miss A. */
+function foldSets(rx: string): string {
+  let out = "";
+  for (let i = 0; i < rx.length; i++) {
+    if (rx[i] === "\\") { out += rx[i] + (rx[++i] ?? ""); continue; }
+    if (rx[i] !== "[") { out += rx[i]; continue; }
+    const m = members(rx, i + 1), q = (c: string) => (/[\]\\^[-]/.test(c) ? `\\${c}` : c);
+    out += `[${m.not ? "^" : ""}${bothCases(m.items).map((x) => (x.length === 3 ? `${q(x[0])}-${q(x[2])}` : q(x))).join("")}]`;
+    i = m.end;
+  }
+  return out;
+}
+
+function withoutEscapes(rx: string, ci: boolean, field: string): string {
+  let out = "";
+  for (let i = 0; i < rx.length; i++) {
+    const c = rx[i];
+    if (c === "\\") { out += literal(rx[++i], ci, field); continue; }
+    if (c !== "[") { out += /[A-Za-z]/.test(c) || AWKWARD.has(c) ? literal(c, ci, field) : c; continue; }
+    const m = members(rx, i + 1), items = ci ? bothCases(m.items) : m.items;
+    if (items.some((x) => x === "]" || x === "^" || (x.length === 3 && /[\]\\^/" -]/.test(x[0] + x[2])))) bad(`${field}: OpenSearch cannot take this set of characters`);
+    const apart = (x: string) => AWKWARD.has(x) || x === "\\"; // a backslash inside a set is refused, alone it is fine
+    if (m.not && items.includes("\\")) bad(`${field}: OpenSearch cannot take this set of characters`);
+    const odd = items.filter(apart), rest = items.filter((x) => !apart(x)).join("");
+    const parts = [...(rest ? [`[${m.not ? "^" : ""}${rest}]`] : []), ...odd.map((x) => (x === "\\" ? x : m.not ? butNot(x) : only(x)))];
+    out += parts.length === 1 ? parts[0] : `(${parts.join(m.not ? "&" : "|")})`;
+    i = m.end;
+  }
+  return out;
+}
+
+function fromGlob(glob: string, ci: boolean, field: string): string {
+  let out = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    out += c === "*" ? ".*" : c === "?" ? "." : literal(c === "\\" ? glob[++i] ?? c : c, ci, field);
+  }
+  return out;
+}
+
+/** The rule as one Sigma detection that Security Analytics runs the way GTFO tested it, or SigmaError. */
+export function toOpenSearchSigma(tree: Node, map?: FieldMap): { [k: string]: Yaml } {
+  const sel: { [k: string]: Yaml } = {};
+  const one = (n: Node & { op: "field" }): [string, Yaml] => {
+    const t = n.test, f = fieldName(n.field, map);
+    if (t.kind === "num") return bad(`${n.field}: Security Analytics does not compare numbers`);
+    if (t.kind === "cidr") return [`${f}|cidr`, t.cidr];
+    if (t.kind !== "re") return bad(`${n.field}: Security Analytics cannot test for an empty or absent field`);
+    if (t.n !== undefined) return [f, t.n];
+    if (t.glob !== undefined && /^[0-9.:]+$/.test(t.glob)) return [f, t.glob]; // also right for addresses
+    const ci = t.flags.includes("i"), whole = t.glob !== undefined ? fromGlob(t.glob, ci, n.field) : withoutEscapes(lucene(t.source, n.field), ci, n.field);
+    // A long counted repetition is too much work for the query parser, and the detector would fail silently.
+    if (/\{\d*,?([5-9]\d|\d{3,})\}/.test(whole)) bad(`${n.field}: a repetition this long needs a monitor`);
+    if (whole.length > 1000) bad(`${n.field}: the pattern is too long for OpenSearch`);
+    return [`${f}|re`, whole];
+  };
+  const add = (k: string, v: Yaml): string => { const name = `s${Object.keys(sel).length}`; sel[name] = { [k]: v }; return name; };
+  const walk = (n: Node): string => {
+    if (n.op === "not") return bad("Security Analytics skips events without the field that a rule excludes");
+    if (n.op === "field") return add(...one(n));
+    if (n.args.length === 1) return walk(n.args[0]);
+    const leaves = n.args.map((a) => (a.op === "field" ? one(a) : null));
+    if (n.op === "or" && leaves.length > 1 && leaves.every((l) => l && l[0] === leaves[0]![0])) return add(leaves[0]![0], leaves.map((l) => l![1]));
+    return `(${n.args.map(walk).join(` ${n.op} `)})`;
+  };
+  const condition = walk(tree);
+  return { ...sel, condition };
 }
 
 export const fieldName = (f: string, map?: FieldMap): string => (map && Object.hasOwn(map, f) ? map[f] : f);

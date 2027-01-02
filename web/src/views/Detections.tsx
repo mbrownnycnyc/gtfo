@@ -197,7 +197,7 @@ export function DetectionsView({ canOperate, canApprove, isAdmin }: { canOperate
         </table></div>
         {cfg !== null && (
           <form className="stack" onSubmit={(e) => void saveEngine(e)}>
-            <div className="small muted">engine: none, loki, elastic_watcher or elastic_rules. The API key comes from GTFO_DETECT_API_KEY, never from here. This replaces the saved settings{data?.sources.length ? `; in use now: ${JSON.stringify(data.sources)}` : ""}.</div>
+            <div className="small muted">engine: none, loki, elastic_rules, opensearch_security or opensearch_alerting. The API key comes from GTFO_DETECT_API_KEY, never from here. This replaces the saved settings{data?.sources.length ? `; in use now: ${JSON.stringify(data.sources)}` : ""}.</div>
             <textarea className="input mono" aria-label="Detection engine settings" rows={18} value={cfg} onChange={(e) => setCfg(e.target.value)} />
             <div><button className="btn btn-sm btn-primary" type="submit">Save</button></div>
           </form>

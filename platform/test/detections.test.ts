@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Signer, verifyFeedSignature, verifySignature } from "../src/shared/signing.ts";
 import { DetectionManager, readFrameworks, readPacks, type ManagerOpts } from "../src/detections/manager.ts";
 import { createEngine, ElasticEngine, flatLogql, LokiEngine, parseEngineConfig, sourceFor, type Compiled, type DetectionEngine, type Hits, type Running, type Source } from "../src/detections/engines.ts";
+import { AlertingEngine, SecurityAnalyticsEngine } from "../src/detections/opensearch.ts";
 import { fires, parseSigma, toDsl } from "../src/detections/sigma.ts";
 import { MemoryStore } from "../src/telemetry/store.ts";
 import { Hub } from "../src/control/hub.ts";
@@ -175,7 +176,7 @@ test("shipped packs: every rule loads, every sample is right, each rule is clean
 test("baseline pack: every rule compiles for every engine, and the example settings name a source for each", () => {
   const dir = fileURLToPath(new URL("../../packs", import.meta.url)), pack = readPacks(dir).find((p) => p.pack === "baseline-first-rules")!;
   const cfg = parseEngineConfig(JSON.parse(readFileSync(join(dir, "../deploy/detection-engine.example.json"), "utf8")));
-  const engines = [new LokiEngine(cfg), new ElasticEngine({ ...cfg, engine: "elastic_watcher" }), new ElasticEngine({ ...cfg, engine: "elastic_rules", kibana_url: "http://kb" })];
+  const engines = [new LokiEngine(cfg), new ElasticEngine({ ...cfg, engine: "elastic_rules", kibana_url: "http://kb" }), new SecurityAnalyticsEngine({ ...cfg, engine: "opensearch_security" }), new AlertingEngine({ ...cfg, engine: "opensearch_alerting" })];
   const rules = pack.files.filter((f) => f.path.startsWith("sigma/"));
   assert.equal(rules.length, 15);
   for (const f of rules) {
@@ -199,27 +200,90 @@ test("Loki: a rule file the ruler accepts, its own layout of the query, the API 
   assert.notEqual(flatLogql('x="a and b"'), flatLogql('x="a,b"'));
 });
 
-test("Elastic: Watcher and Kibana bodies, edits are noticed, a backtest never looks cleaner than it is", async () => {
+test("Kibana: rules by the detection engine API, in a space, edits are noticed, a backtest never looks cleaner than it is", async () => {
   const d = parseSigma(sigma()), r = { id: ID, sha256: "a".repeat(64), d, exclude: [] };
-  const store = new Map<string, unknown>(); let answer: unknown = {};
+  const store = new Map<string, unknown>(), paths = new Set<string>(); let answer: unknown = {};
   const f = (async (u: string, i: RequestInit = {}) => {
-    const url = new URL(u), key = url.pathname + url.search, m = i.method ?? "GET";
+    const url = new URL(u), m = i.method ?? "GET";
     if (url.pathname.endsWith("_search")) return Response.json(answer);
-    if (m === "GET") return store.has(ID) ? Response.json(url.pathname.startsWith("/_watcher") ? { watch: store.get(ID), status: { state: { active: true } } } : { ...(store.get(ID) as object), created_at: "x" }) : new Response("", { status: 404 });
-    if (m === "PUT" && key === "/api/detection_engine/rules" && !store.has(ID)) return new Response("", { status: 404 });
+    paths.add(url.pathname);
+    assert.equal(new Headers(i.headers).get("authorization"), "ApiKey k"); assert.ok(new Headers(i.headers).get("kbn-xsrf"));
+    if (m === "GET") return store.has(ID) ? Response.json({ ...(store.get(ID) as object), created_at: "x" }) : new Response("", { status: 404 });
+    if (m === "PUT" && !store.has(ID)) return new Response("", { status: 404 });
     if (m === "DELETE") store.delete(ID); else store.set(ID, JSON.parse(String(i.body)));
     return Response.json({});
   }) as typeof fetch;
-  for (const engine of ["elastic_watcher", "elastic_rules"] as const) {
-    const e = new ElasticEngine({ engine, url: "http://es", kibana_url: "http://kb", sources: [] }, "k", f), c = e.compile(r, src);
-    assert.equal((await e.running(c)).state, "missing");
-    await e.put(c); assert.equal((await e.running(c)).state, "ok", engine);
-    store.set(ID, JSON.parse(JSON.stringify(store.get(ID)).replaceAll("badbot", "harmless"))); assert.equal((await e.running(c)).state, "changed");
-    await e.remove(ID); assert.equal(store.size, 0);
-    answer = { hits: { total: { value: 9 }, hits: [] }, aggregations: { g: { buckets: [], sum_other_doc_count: 0 } } };
-    assert.equal((await e.backtest(r, src, 1)).truncated, true, "9 events match but none carries the grouping field");
-  }
+  const e = new ElasticEngine({ engine: "elastic_rules", url: "http://es", kibana_url: "http://kb", kibana_space: "soc", sources: [] }, "k", f), c = e.compile(r, src);
+  assert.equal((await e.running(c)).state, "missing");
+  await e.put(c); assert.equal((await e.running(c)).state, "ok");
+  store.set(ID, JSON.parse(JSON.stringify(store.get(ID)).replaceAll("badbot", "harmless"))); assert.equal((await e.running(c)).state, "changed");
+  await e.remove(ID); assert.equal(store.size, 0);
+  assert.deepEqual([...paths], ["/s/soc/api/detection_engine/rules"]);
+  answer = { hits: { total: { value: 9 }, hits: [] }, aggregations: { g: { buckets: [], sum_other_doc_count: 0 } } };
+  assert.equal((await e.backtest(r, src, 1)).truncated, true, "9 events match but none carries the grouping field");
+  const a = { "@timestamp": "2027-01-01T00:00:00Z", "kibana.alert.rule.rule_id": `gtfo-${ID}`, "kibana.alert.rule.name": "GTFO: Bad Bot", "kibana.alert.severity": "high" };
+  answer = { hits: { total: { value: 2 }, hits: [{ _source: { ...a, addr: "203.0.113.5" } }, { _source: { ...a, "kibana.alert.threshold_result": { terms: [{ field: "addr", value: "203.0.113.8" }] } } }] } };
+  const named = new ElasticEngine({ engine: "elastic_rules", url: "http://es", kibana_url: "http://kb", sources: [src] }, "k", f);
+  assert.deepEqual((await named.alerts()).map((x) => [x.rule_id, x.group]), [[ID, "203.0.113.5"], [ID, "203.0.113.8"]], "the actor is named");
   assert.throws(() => createEngine({ engine: "elastic_rules", url: "http://es", sources: [] }), /kibana_url/);
+});
+
+// Like the plugins: an id of their own, defaults added, `null` written out.
+function openSearch() {
+  const docs = new Map<string, { kind: string; body: Record<string, unknown> }>(), calls: string[] = []; let n = 0;
+  const f = (async (u: string, i: RequestInit = {}) => {
+    const url = new URL(u), m = i.method ?? "GET", kind = /(monitors|rules|detectors|logtype)/.exec(url.pathname)?.[1] ?? "", at = url.pathname.split(`/${kind}/`)[1];
+    calls.push(`${m} ${url.pathname}${url.search}`);
+    if (at === "alerts" || url.pathname.endsWith("/alerts")) return Response.json({ alerts: [] });
+    if (at === "_search") return Response.json({ hits: { hits: [...docs].filter(([, d]) => d.kind === kind).map(([_id, d]) => ({ _id, _source: d.body })) } });
+    if (m === "DELETE") { docs.delete(at); return Response.json({}); }
+    const id = at ?? `id${++n}`, text = String(i.body), sent = JSON.parse(text);
+    const body = kind === "rules" ? { title: sent.title, category: url.searchParams.get("category"), rule: text } : { ...sent, last_update_time: ++n, user: null, schema_version: 8 };
+    docs.set(id, { kind, body });
+    return Response.json({ _id: id, [kind.slice(0, -1)]: body });
+  }) as typeof fetch;
+  return { docs, calls, f, kinds: () => [...docs.values()].map((d) => d.kind).sort() };
+}
+
+test("OpenSearch Alerting: one monitor per rule, found again by name, edits are noticed after a restart too", async () => {
+  const o = openSearch(), cfg = { engine: "opensearch_alerting" as const, url: "http://os", sources: [] }, r = { id: ID, sha256: "a".repeat(64), d: parseSigma(sigma()), exclude: [] };
+  const e = new AlertingEngine(cfg, "gtfo:pw", o.f), c = e.compile(r, src);
+  assert.equal((await e.running(c)).state, "missing");
+  await e.put(c); await e.put(c);
+  assert.deepEqual(o.kinds(), ["monitors"], "a second write updates the first");
+  assert.equal((await e.running(c)).state, "ok");
+  const [id, d] = [...o.docs][0], good = d.body;
+  for (const engine of [e, new AlertingEngine(cfg, undefined, o.f)]) {
+    o.docs.set(id, { kind: "monitors", body: { ...good, enabled: false } });
+    assert.match((await engine.running(c)).detail ?? "", /switched off/);
+    await engine.put(c); assert.equal((await engine.running(c)).state, "ok");
+  }
+  await e.remove(ID); assert.equal(o.docs.size, 0);
+});
+
+test("OpenSearch Security Analytics: a Sigma rule with a detector; what it cannot run as tested becomes a monitor", async () => {
+  const o = openSearch(), e = new SecurityAnalyticsEngine({ engine: "opensearch_security", url: "http://os", sources: [] }, undefined, o.f);
+  const d = parseSigma(sigma()), x = { id: "x", field: "c-ip", value: "192.0.2.0/24", cidr: true, reason: "", by: "", at: "", expires_at: "" };
+  const single = { ...src, index: "logs-proxy", filter: undefined, map: { "c-ip": "remote_addr", "cs-user-agent": "ua" } };
+  const c = e.compile({ id: ID, sha256: "a".repeat(64), d, exclude: [] }, single), rule = JSON.parse(c.native);
+  assert.deepEqual(rule.detection, { s0: { "ua|re": ".*[bB][aA][dD][bB][oO][tT].*" }, condition: "s0" }, "the index's field name, and both cases");
+  assert.match(rule.date, /^\d{4}\/\d\d\/\d\d$/);
+  const kind = (text: string, exclude = [] as typeof x[]) => (e.compile({ id: ID, sha256: "a", d: parseSigma(text), exclude }, single).body as { kind: string }).kind;
+  assert.equal(kind(sigma(), [x]), "monitor", "an exclusion");
+  assert.equal((e.compile({ id: ID, sha256: "a", d, exclude: [] }, { ...single, index: "logs-*" }).body as { kind: string }).kind, "monitor", "detectors take no index pattern");
+  assert.equal(kind(sigma().replace("cs-user-agent|contains: 'badbot'", "sc-status|gte: 400")), "monitor", "a number comparison");
+  // No backslash, space, quote or slash reaches OpenSearch: its Sigma backend would change them.
+  const hard = e.compile({ id: ID, sha256: "a", d: parseSigma(sigma("a b/c\"d.e")), exclude: [] }, single);
+  assert.doesNotMatch(JSON.parse(hard.native).detection.s0["ua|re"].replace(/\[[^\]]*\]/g, ""), /[\\ "/]/);
+  await e.put(c); await e.put(c);
+  assert.deepEqual(o.kinds(), ["detectors", "logtype", "rules"]); assert.equal((await e.running(c)).state, "ok");
+  const det = [...o.docs].find(([, v]) => v.kind === "detectors")!;
+  o.docs.set(det[0], { kind: "detectors", body: { ...det[1].body, enabled: false } }); assert.equal((await e.running(c)).state, "changed");
+  o.docs.set(det[0], { kind: "detectors", body: { ...det[1].body, triggers: [] } }); assert.match((await e.running(c)).detail ?? "", /no longer raises/);
+  const wide = e.compile({ id: ID, sha256: "b".repeat(64), d, exclude: [] }, { ...single, index: "a,b" });
+  assert.equal((wide.body as { kind: string }).kind, "monitor");
+  await e.put(wide); assert.deepEqual(o.kinds(), ["logtype", "monitors"], "the detector of the earlier version is gone");
+  await e.remove(ID); assert.deepEqual(o.kinds(), ["logtype"]);
 });
 
 test("numbers compare as numbers, log sources match by every key, the config is checked", () => {
@@ -228,7 +292,7 @@ test("numbers compare as numbers, log sources match by every key, the config is 
   assert.match(JSON.stringify(toDsl(d.base[0].tree)), /"term":\{"sc-status":404\}/);
   assert.equal(sourceFor({ category: "webserver", product: "iis" }, [src]), undefined);
   assert.equal(sourceFor({ category: "webserver" }, [src]), src);
-  for (const bad of [{ engine: "splunk", sources: [] }, { engine: "loki", url: "file:///etc", sources: [] }, { engine: "loki", tenant: "../x", sources: [] }, { engine: "loki", sources: [{ logsource: {} }] }]) assert.throws(() => parseEngineConfig(bad));
+  for (const bad of [{ engine: "splunk", sources: [] }, { engine: "elastic_watcher", sources: [] }, { engine: "elastic_rules", kibana_space: "../x", sources: [] }, { engine: "loki", url: "file:///etc", sources: [] }, { engine: "loki", tenant: "../x", sources: [] }, { engine: "loki", sources: [{ logsource: {} }] }]) assert.throws(() => parseEngineConfig(bad));
 });
 
 test("ANTEX's records: stored once, never as benign history, kept by ANTEX when the store is down", async () => {
