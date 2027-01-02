@@ -11,6 +11,7 @@ services:
     volumes:
       - ./loki-config.yml:/etc/loki/local-config.yaml:ro
       - gtfo-loki:/loki
+      - gtfo-rules:/rules:ro
     ports:
       - "127.0.0.1:3100:3100"
     healthcheck:
@@ -34,6 +35,9 @@ services:
       GTFO_TELEMETRY_BACKEND: "${GTFO_TELEMETRY_BACKEND:-loki}"
       GTFO_TELEMETRY_URL: "${GTFO_TELEMETRY_URL:-http://loki:3100}"
       GTFO_FEATURES: "${GTFO_FEATURES:-}"
+      GTFO_LOKI_RULES_DIR: "/rules"
+      GTFO_DETECT_API_KEY: "${GTFO_DETECT_API_KEY:-}"
+      GTFO_RESERVED_APPROVERS: "${GTFO_RESERVED_APPROVERS:-}"
       # TLS is ON BY DEFAULT: the entrypoint (docker/ensure-tls.sh) generates a
       # self-signed cert into /data/tls on first run and the console serves HTTPS
       # on 8960. Reach it at https://127.0.0.1:8960 (the cert is self-signed).
@@ -50,6 +54,7 @@ services:
       # GTFO_COOKIE_SECURE: "1"
     volumes:
       - gtfo-data:/data
+      - gtfo-rules:/rules
       # - ./certs:/certs:ro
     ports:
       # Host port is ${GTFO_CONSOLE_PORT} (Terraform/IaC knob; default 8960). The container always
@@ -66,3 +71,4 @@ services:
 volumes:
   gtfo-loki: {}
   gtfo-data: {}
+  gtfo-rules: {}

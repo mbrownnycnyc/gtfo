@@ -1,0 +1,25 @@
+title: ARTEX-Named Workload Or Service Account In Kubernetes
+id: 7b42e523-5b51-5f40-b362-43778ed7486f
+status: experimental
+description: >-
+  A pod, release or service account with an ARTEX name was created.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.execution
+  - attack.t1610
+  - gtfo.aof
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    verb: create
+    objectRef.name|re|i: '^(artex|artx)[-_]'
+  condition: selection
+falsepositives:
+  - A booked test that uses ARTEX, your own ARTREKHA run included. Check address, hours and marker
+  - An ARTEX server of your own that starts artex-w- or artex-p- workers
+level: high

@@ -1,0 +1,254 @@
+{
+ "sigma/web_recalled_paths.yml": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_wordlist_first_entries.yml": {
+  "attack": [
+   "T1595.003"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_path_encoding_ladder.yml": {
+  "attack": [
+   "T1190"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_trace_or_bare_options.yml": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-PMAD"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_curl_with_connection_header.yml": {
+  "attack": [
+   "T1036"
+  ],
+  "d3fend": [
+   "D3-PMAD"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_minimal_raw_request.yml": {
+  "attack": [
+   "T1595"
+  ],
+  "d3fend": [
+   "D3-PMAD"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_tls_client_mismatch.yml": {
+  "attack": [
+   "T1036"
+  ],
+  "d3fend": [
+   "D3-PMAD"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ }
+}

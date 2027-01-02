@@ -1,0 +1,43 @@
+title: Many Refused Logins From One Address, Base Event
+id: cc725396-ab23-5715-9036-b89505da62fb
+name: baseline_web_login_guessing
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: 'POST'
+    cs-uri-stem|re|i: '/(login|signin|sign-in|logon|session|sessions|token|wp-login\.php|xmlrpc\.php)/?$'
+    sc-status:
+      - 401
+      - 403
+      - 429
+  condition: selection
+level: informational
+---
+title: Many Refused Logins From One Address
+id: 59578a5e-62ab-54a6-89bf-9c8184112dce
+status: experimental
+description: >-
+  Twenty or more refused login requests from one address in five minutes.
+author: GTFO baseline pack
+date: 2027-01-01
+tags:
+  - attack.credential-access
+  - attack.t1110
+  - gtfo.baseline
+correlation:
+  type: event_count
+  rules:
+    - baseline_web_login_guessing
+  group-by:
+    - c-ip
+  timespan: 5m
+  condition:
+    gte: 20
+falsepositives:
+  - Many people behind one address
+  - An application that keeps an old password
+  - 'A login page that answers 200 or 302 for a wrong password is not seen: adapt the status'
+level: medium

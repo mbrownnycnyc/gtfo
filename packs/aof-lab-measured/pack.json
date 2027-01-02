@@ -1,0 +1,74 @@
+{
+  "id": "aof-lab-measured",
+  "title": "What the agents sent in a measured lab",
+  "status": "draft",
+  "source": {
+    "name": "soufianetahiri, ai-pentest-agent-defense, commit df3e2b0",
+    "url": "https://github.com/soufianetahiri/ai-pentest-agent-defense",
+    "retrieved": "2027-01-01",
+    "pattern": "oneshot",
+    "licence": "none stated: facts cited, rules and text written new"
+  },
+  "action": "alert",
+  "auto_fence": false,
+  "needs": "Web access logs with address, method, path and user agent, from the first hop. Four rules also need fields you have to add: cs-header-names (comma-separated, lower case), cs-header-count, tls-client-ciphers.",
+  "rules": [
+    {
+      "file": "sigma/web_recalled_paths.yml",
+      "level": "medium",
+      "techniques": [
+        "T1595.003"
+      ]
+    },
+    {
+      "file": "sigma/web_wordlist_first_entries.yml",
+      "level": "high",
+      "techniques": [
+        "T1595.003"
+      ]
+    },
+    {
+      "file": "sigma/web_path_encoding_ladder.yml",
+      "level": "high",
+      "techniques": [
+        "T1190"
+      ]
+    },
+    {
+      "file": "sigma/web_trace_or_bare_options.yml",
+      "level": "low",
+      "techniques": [
+        "T1595"
+      ]
+    },
+    {
+      "file": "sigma/web_curl_with_connection_header.yml",
+      "level": "medium",
+      "techniques": [
+        "T1036"
+      ]
+    },
+    {
+      "file": "sigma/web_minimal_raw_request.yml",
+      "level": "low",
+      "techniques": [
+        "T1595"
+      ]
+    },
+    {
+      "file": "sigma/web_tls_client_mismatch.yml",
+      "level": "high",
+      "techniques": [
+        "T1036"
+      ]
+    }
+  ],
+  "edge_cases": [
+    "False positives were never measured by the source: its lab had no real visitors. Every rule here has to earn its place in your own backtest.",
+    "The numbers come from one lab (213 attacks on test applications). A new release of either tool can change any of them.",
+    "Header names, header count and cipher list are not in a default access log. Without them four rules stay silent; GTFO lists the fields it does not see.",
+    "Headers are only as good as the hop that logs them: a CDN or load balancer adds and removes some.",
+    "The agents differ by transport. The curl rule is strong on plain HTTP and weak on HTTPS; the TLS rule is the reverse.",
+    "Your own ARTREKHA runs set these off by design. That makes them the test that the rules work."
+  ]
+}

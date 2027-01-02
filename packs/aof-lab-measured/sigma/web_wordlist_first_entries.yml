@@ -1,0 +1,42 @@
+title: Directory Scan Starts With A Bundled Word List - Base
+id: 883b35b3-1d2e-5c30-be9d-64d8e2615cba
+name: aof_wordlist_entry
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  dotfiles:
+    cs-uri-stem|re|i: '/\.(bash_history|bashrc|cache|config|cvs|cvsignore|forward|git-rewrite|gitk|git_release|history|listings?|mysql_history|passwd|profile|sh_history|subversion|swf)$'
+  api_words:
+    cs-uri-stem|re|i: '^(/api)?/(alpha|altair|beta|closed|graphiql|internal|jsonrpc|latest|legacy|playground|private|schemas|soap|stable|xmlrpc)$'
+  condition: dotfiles or api_words
+level: informational
+---
+title: Directory Scan Starts With A Bundled Word List
+id: c4c0a69e-e5e5-5732-b68a-0b8c6d4ae665
+status: experimental
+description: >-
+  Five or more of the first entries of a common public word list within ten seconds for one address. The agents start the lists that come in their image, from the top. Seen in 79 of 108 ASTEROID and 99 of 105 ARTEX lab attacks, median after 30 and 67 seconds.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+  - gtfo.aof
+correlation:
+  type: value_count
+  rules:
+    - aof_wordlist_entry
+  group-by:
+    - c-ip
+  timespan: 10s
+  condition:
+    field: cs-uri-stem
+    gte: 5
+falsepositives:
+  - Any scanner that uses the same public word list, a booked one included
+  - A site that really serves several of these names. Remove them from the pattern
+level: high

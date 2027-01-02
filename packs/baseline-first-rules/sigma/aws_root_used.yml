@@ -1,0 +1,28 @@
+title: AWS Root User Was Used
+id: 1ddd10ed-77d4-5315-96be-686354275e68
+status: experimental
+description: >-
+  An action by the root user of an AWS account. Daily work never needs it. Calls that AWS services make themselves are left out.
+references:
+  - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html
+author: GTFO baseline pack
+date: 2027-01-01
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1078.004
+  - gtfo.baseline
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    userIdentity.type: 'Root'
+  service_event:
+    eventType: 'AwsServiceEvent'
+  by_service:
+    userIdentity.invokedBy|endswith: '.amazonaws.com'
+  condition: selection and not service_event and not by_service
+falsepositives:
+  - The few tasks that need the root user, done on purpose
+level: high

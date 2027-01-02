@@ -1,0 +1,240 @@
+{
+ "sigma/aws_artex_named_resource.yml": {
+  "attack": [
+   "T1078.004",
+   "T1136.003"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/aws_artex_user_agent.yml": {
+  "attack": [
+   "T1078.004"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/aws_secret_read_burst.yml": {
+  "attack": [
+   "T1555.006"
+  ],
+  "d3fend": [
+   "D3-RAPA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ },
+ "sigma/entra_control_account.yml": {
+  "attack": [
+   "T1589"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/entra_control_then_admin.yml": {
+  "attack": [
+   "T1110.001"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "IM-6",
+   "PA-1"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1",
+   "6.5"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)",
+   "500.12"
+  ]
+ },
+ "sigma/entra_lockout_wave.yml": {
+  "attack": [
+   "T1110.003",
+   "T1531"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "IM-6"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1",
+   "6.5"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.12"
+  ]
+ },
+ "sigma/entra_password_guess_tool.yml": {
+  "attack": [
+   "T1110.003"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "IM-6"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1",
+   "6.5"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.12"
+  ]
+ },
+ "sigma/k8s_artex_named_workload.yml": {
+  "attack": [
+   "T1610"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ }
+}

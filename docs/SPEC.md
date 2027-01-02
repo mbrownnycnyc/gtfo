@@ -11,7 +11,7 @@
 
 ---
 
-## Decision Log (Q1-Q7 Locked Direction)
+## Decision Log (Q1-Q8 Locked Direction)
 
 | Question | Topic | Approved Decision |
 |---|---|---|
@@ -22,6 +22,7 @@
 | Q5 | Telemetry Store & Sensor Routing | Lightweight **Loki bundled** by default when no external store exists, plus **external Loki or external Elastic** bind (`GTFO_TELEMETRY_BACKEND=loki\|elastic`); direct sensor ingest (`POST /api/ingest/signals`) logs ECS lines and relays normalized signals to ANTEX (`/api/edge/network-signals`) so ANTEX keeps classification authority. Standalone ANTEX keeps direct `suricata-feed`. |
 | Q6 | Profile Synthesizer | Deterministic invariant extractor first (v1) gated strictly by 0-benign-FP shadow replay and ANTEX two-person signing; optional local LiteLLM adds narrative/Sigma enrichment only (never bypasses deterministic checks, 0-FP replay, or signing). |
 | Q7 | Runbook & Skill Parity | Create `GTFO/.claude/skills/gtfo-runbook/` (interactive interview + purple Obsidian Command PDF runbook, wired to `analyze-service-architecture` in Step 2b) and add an optional interview + PDF Architecture Assessment export mode to `analyze-service-architecture`. Keep the 3 `build-*` skills as concise engineering workflows. |
+| Q8 | Detections & Engine (2027-01-01) | GTFO manages two things: containment signals (sections 3-4) and the **rules** of log detection (section 8): collecting, versioning, testing, two-person approval, pushing to a detection engine, and watching that the engine runs exactly what was approved. GTFO is not the engine and does not read the logs. The engine is replaceable: bundled or external Loki, Kibana detection rules, OpenSearch Security Analytics or Alerting, or any that pulls the signed feed. ANTEX keeps its own inline detections, which decide client state; they are not copied here. A log detection alerts, never fences. |
 
 ---
 
@@ -185,6 +186,24 @@ history immediately:
 - **Standalone Parity:** Standalone ANTEX deployments without GTFO continue using
   `deploy/edge/suricata-feed.{ps1,sh}` pointed directly at ANTEX.
 
+### 3.4 ANTEX Event Record (Q8)
+
+ANTEX sends its event record to `POST /api/ingest/antex` (machine token), and GTFO writes it to the configured store, so ANTEX
+needs to know neither the store nor its credentials.
+
+- **Cache:** ANTEX's own `events.jsonl` plus a saved read position. An outage of GTFO or the store, or a restart of ANTEX, loses
+  nothing until that log has rotated twice; the gap is then reported as `antex_telemetry_gap`.
+- **At least once:** each batch carries an id. A repeat is recognised while GTFO runs; after a restart of GTFO one batch can be stored twice.
+- **Back-pressure:** when the store is down GTFO answers 503 and ANTEX keeps its place. Records that the store refuses for good are
+  counted as failed and skipped, so they do not block the rest.
+- **Separate from benign history:** stored as `component="antex"`, without a `normal` state, and left out of profile extraction
+  (section 5), so nothing here can count as a clean request in a replay.
+- **What it does not hold:** requests of clients ANTEX considers normal. ANTEX leaves them out for privacy. Detections over all visitors
+  need the access log of the front proxy, sent to the engine directly.
+
+Containment signals stay separate (3.1). They are repeated for at most 10 minutes, and dropped when an operator resets or
+allowlists the client, so a late one cannot fence somebody who was cleared.
+
 ---
 
 ## 4. Governed Containment Orchestrator (Option B Default, Option A Selectable)
@@ -339,6 +358,7 @@ feature gating (`GTFO_FEATURES=mock`) used by ARTREKHA (red) and ANTEX (blue):
   - `Signals & Lead-Up`: Timeline of ANTEX `suspect`/`confirmed` triggers, relayed sensor events, and pre-suspect requests.
   - `Fences`: Option B active signed TTL feeds, Option A/B GitLab MRs (`gtfo-auto-merge` / expiry status), manual release.
   - `Synthesizer`: History query -> deterministic candidate extraction -> optional LLM note -> 0-FP replay report -> push to ANTEX / export Sigma/Suricata.
+  - `Detections`: Rules with versions, backtests, verdicts and approvals; what fires now; which logs arrive; support per framework.
   - `Capabilities`: Embedded view of the latest `analyze-service-architecture` report and open sensor gaps.
   - `System`: Policy/fence guardrails, GitLab/pfSense/Loki/Elastic/ANTEX credentials (Vault-friendly), Accounts, Audit.
 
@@ -354,6 +374,12 @@ feature gating (`GTFO_FEATURES=mock`) used by ARTREKHA (red) and ANTEX (blue):
 - `GET /api/reviews` (viewer), `POST /api/reviews/:id/approve|reject` (approver): Fences the safety rails refused (4.4).
 - `POST /api/profiles/synthesize` (operator): Run deterministic L3-L7 extraction + 0-FP shadow replay (plus optional LiteLLM annotation).
 - `POST /api/profiles/:id/push-antex` (approver): Submit validated candidate to ANTEX signing queue.
+- `POST /api/ingest/antex` (machine token): ANTEX's event record (3.4).
+- `GET /api/detections`, `/api/detections/:id`, `/coverage`, `/alerts`, `/frameworks` (viewer): Rules, log sources, firing alerts, framework support.
+- `POST /api/detections/import` (operator, machine token, or ARTREKHA's token for packs named `artrekha-*`), `/:id/backtest` (operator or machine token), `/:id/verdict`, `/:id/tested-outside` (signed-in operator): Draft and test.
+- `POST /api/detections/:id/approve|rollback|retire`, `POST|DELETE /api/detections/:id/exclusions` (signed-in approver): Decide.
+- `PUT /api/detections/engine` (admin): Engine and log sources.
+- `GET /api/feeds/detections.json`, `/api/feeds/suricata.rules` (plus `.sig`): Signed feeds of the approved rules.
 - `GET /api/architecture` (viewer): Return latest `analyze-service-architecture` capability report.
 
 ---
@@ -373,3 +399,81 @@ feature gating (`GTFO_FEATURES=mock`) used by ARTREKHA (red) and ANTEX (blue):
   - Implement deterministic L3-L7 invariant extractor, 0-FP shadow replay against `TelemetryStore` benign history, optional local LiteLLM annotation, ANTEX two-person queue submission, and Suricata/Sigma/L7 virtual-patch MR export.
 - **Phase 4 (End-to-End Triad Purple Loop):**
   - Wire ARTREKHA (`antex-edge-lab`) -> ANTEX (`suspect` lead-up/watch -> `confirmed` contain) -> GTFO (Option B signed TTL feed + auto-merge/expiry MR + profile synthesis) -> ANTEX signed update, measured end-to-end with purple-team scorecard.
+
+---
+
+## 8. Detection Rules (Q8)
+
+GTFO is the rule manager; the log system is the engine. Code: `platform/src/detections/`. Shipped packs: `packs/`.
+
+### 8.1 Packs and rules
+
+- A pack is `<id>/sigma/*.yml`, `<id>/suricata/*.rules`, `<id>/tests/sigma.jsonl` and `<id>/frameworks.json`. Shipped packs load as drafts at start.
+- Sigma: field tests, conditions, and the correlations `event_count` and `value_count`. An ordered sequence of different rules loads and is
+  tested against its samples, but no engine adapter runs it. Anything not understood is refused, never skipped.
+- Suricata: `alert` rules only, sids 10260100-10299999. Other actions are refused: a detection never blocks. Sensors pull the signed feed.
+- An id belongs to the pack that brought it first. Another pack cannot replace the rule.
+
+### 8.2 Life of a version
+
+`draft -> ready -> deployed -> retired`. A changed rule becomes a new version; the approved one keeps running until the new one is approved.
+
+1. **Samples:** at least one event that must match and one that must not, all correct.
+2. **Backtest** on the engine's own history (1-30 days, at least `GTFO_MIN_BENIGN_RECORDS` events, not older than 7 days). Every hit needs a
+   verdict from a person. One false positive blocks the version. Where the engine cannot run the rule, a person writes down how it was tested.
+3. **Approval** by a signed-in approver who neither imported the version nor gave a verdict on it, and is not in `GTFO_RESERVED_APPROVERS`.
+   The record is signed (Ed25519) over id, version, content hash, approver and time.
+4. **Push** to the engine, and an MR with the rule text when GitLab is configured. Any approved version can be restored.
+
+**Exclusions** name one exact value or a range of /16 or narrower, have a reason and an end (90 days at most), are compiled into the
+query, and make the backtest of a waiting version void.
+
+### 8.3 Engines
+
+| Engine | How the rule gets there | Notes |
+|---|---|---|
+| `loki` | rule file in the ruler's directory, or the ruler API | The API needs Loki with an object store. The bundled Loki uses files |
+| `elastic_rules` | Kibana detection engine API, `/api/detection_engine/rules`, in the space `kibana_space` | Alerts go to Elastic Security |
+| `opensearch_security` | Security Analytics rule API (the Sigma text) and one detector per rule | Single-event rules only. See below |
+| `opensearch_alerting` | Alerting API: one monitor per rule, per bucket when the rule has an actor | Same query as the backtest. Runs every rule except sequences |
+| `none` | signed feed `detections.json` | For any other engine: convert and load it yourself |
+
+**OpenSearch.** Security Analytics gets a rule only if it runs it the way it was tested. These become Alerting monitors on the same cluster:
+rules that count events, compare numbers, exclude something, or test for an absent field; rules with a pattern it cannot take; and log
+sources with an extra filter, several indexes or an index pattern. Checked on OpenSearch 3.10.1:
+
+- It respects upper and lower case and Sigma does not. GTFO sends text tests as patterns that accept both (`[bB][aA][dD]`).
+- Its built-in log types rename fields. GTFO makes a log type `gtfo` and sends the field names of the index, so no mapping is needed there.
+- A detector takes one index or alias, no pattern such as `logs-proxy-*`. Give the log source an alias to keep its rules in Security Analytics.
+- Each exclusion of a rule would skip events that lack the field. This is why rules with `not` run as monitors.
+
+The plugins rewrite what they store. So GTFO compares a monitor with what OpenSearch returned when GTFO last wrote it, and writes the approved
+rule once more after a restart. An edit made while GTFO was down is overwritten then, and shows once as `changed`.
+
+Settings are in `<data dir>/detection-engine.json` (example: `deploy/detection-engine.example.json`), the key in `GTFO_DETECT_API_KEY`. Each
+log source says where its logs are, which field names the actor, and how fields are called.
+
+Every minute GTFO compares what the engine runs with what was approved, puts back what is missing or edited, and raises
+`detection_drift`. Every hour it looks for log sources without an event in 24 hours (`detection_source_silent`): a rule without logs looks
+healthy and sees nothing.
+
+### 8.4 Frameworks
+
+`packs/frameworks.json` is the catalogue: MITRE ATT&CK and D3FEND, the security pillars of AWS, Azure and Google Cloud, the Microsoft cloud
+security benchmark (Entra ID and Azure), CIS Controls v8.1 and NYDFS 23 NYCRR 500. Each pack's `frameworks.json` maps its rules to items of
+the catalogue; an unknown item is refused. An item counts as running only through rules that are approved, present on the engine and fed by logs.
+
+**This shows support, not compliance.** A detection helps to meet an item; it never meets one alone. The mapping is not part of the signed rule.
+
+### 8.5 Rules from ARTREKHA
+
+A tool that ARTREKHA puts to use arrives as a draft rule in the pack `artrekha-tools`, through `POST /api/detections/import` with
+`GTFO_TRADECRAFT_TOKEN`. That token imports into packs named `artrekha-*` and opens nothing else. The whole cycle: `docs/INTEL-CYCLE.md`.
+
+### 8.6 Limits
+
+- Engines evaluate by event time. Events that arrive late, after an ANTEX or store outage, are kept but may not raise an alert.
+- Loki evaluates once a minute and lists only what fires now; history of alerts needs an Alertmanager. Without one, alerts show only in the console.
+- The adapters were run against live servers on 2027-01-01: OpenSearch 3.10.1, and Elasticsearch with Kibana 9.6.0. Every shipped rule that
+  compiles was accepted, and test events raised alerts. No other version was tried. The automated tests use stand-ins.
+- A sequence of different rules, and a pattern with an anchor inside it, run on neither Elastic nor OpenSearch.

@@ -1,0 +1,46 @@
+title: One Address Fails Against Many Windows Accounts, Base Event
+id: b3f1f1bb-f276-53f4-aa00-83e43cf1df4b
+name: baseline_win_many_accounts_one_address
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  local:
+    IpAddress:
+      - '-'
+      - '127.0.0.1'
+      - '::1'
+  condition: selection and not local
+level: informational
+---
+title: One Address Fails Against Many Windows Accounts
+id: 55329927-b6e7-5073-9b6f-d36264899f4f
+status: experimental
+description: >-
+  Failed Windows logons for ten or more different accounts from one address in ten minutes.
+references:
+  - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+author: GTFO baseline pack
+date: 2027-01-01
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+  - gtfo.baseline
+correlation:
+  type: value_count
+  rules:
+    - baseline_win_many_accounts_one_address
+  group-by:
+    - IpAddress
+  timespan: 10m
+  condition:
+    field: TargetUserName
+    gte: 10
+falsepositives:
+  - Terminal servers, VPN gateways and mail gateways that log on for many people
+  - Vulnerability scanners with a list of accounts
+level: high

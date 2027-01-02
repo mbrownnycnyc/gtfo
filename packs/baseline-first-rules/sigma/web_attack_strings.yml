@@ -1,0 +1,39 @@
+title: One Client Sends Several Attack Strings In URLs, Base Event
+id: e9fe46e9-bcca-5198-a72f-d5eaa3ddf913
+name: baseline_web_attack_strings
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  in_path:
+    cs-uri-stem|re|i: '(union(\s|\+|%20|/\*\*/)+(all(\s|\+|%20)+)?select(\s|\+|%20|/\*|\()|information_schema|(''|%27)(\s|\+|%20)*(or|and)(\s|\+|%20)|etc(/|%2f)passwd|169\.254\.169\.254|(<|%3c)script|\.\.(/|%2f)\.\.(/|%2f))'
+  in_query:
+    cs-uri-query|re|i: '(union(\s|\+|%20|/\*\*/)+(all(\s|\+|%20)+)?select(\s|\+|%20|/\*|\()|information_schema|(''|%27)(\s|\+|%20)*(or|and)(\s|\+|%20)|etc(/|%2f)passwd|169\.254\.169\.254|(<|%3c)script|\.\.(/|%2f)\.\.(/|%2f))'
+  condition: in_path or in_query
+level: informational
+---
+title: One Client Sends Several Attack Strings In URLs
+id: a2143d65-0bc1-5086-8a8a-342489cc6a6d
+status: experimental
+description: >-
+  Five or more requests from one address in ten minutes with SQL injection, path traversal, script or cloud metadata strings in the path or query.
+author: GTFO baseline pack
+date: 2027-01-01
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - gtfo.baseline
+correlation:
+  type: event_count
+  rules:
+    - baseline_web_attack_strings
+  group-by:
+    - c-ip
+  timespan: 10m
+  condition:
+    gte: 5
+falsepositives:
+  - A booked security test or your own vulnerability scanner
+  - A search box where people type code
+level: medium

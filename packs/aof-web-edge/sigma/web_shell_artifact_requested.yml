@@ -1,0 +1,25 @@
+title: ARTEX-Named Web Shell Requested Successfully
+id: 7ccf185e-b5f9-5af0-b7c0-810bfc151421
+status: experimental
+description: >-
+  A server answered 200 for a script with an ARTEX-style name. Treat as a likely break-in until shown otherwise.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  name:
+    cs-uri-stem|re|i: '/(zz)?(artex|artx)[-_a-z]*[0-9]*[a-z]?[.](asp|aspx|ashx|php|jsp)$'
+  ok:
+    sc-status: 200
+  condition: name and ok
+falsepositives:
+  - Sites that answer 200 for every path. Check the response size
+  - A booked test that uses ARTEX, your own ARTREKHA run included. Check address, hours and marker
+level: critical

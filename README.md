@@ -45,14 +45,79 @@ by construction: GTFO acts only on ANTEX signals and never sits inline.
 5. **Telemetry-to-profile synthesizer**
    - Profiles pass a 0-false-positive replay against at least `GTFO_MIN_BENIGN_RECORDS` normal
      requests (`POST /api/ingest/leadup` with `antex_state: "normal"`) before they can ship.
-6. **Merge-request orchestrator**
+6. **Detection rule manager (`packs/`)**
+   - Keeps, tests, approves and deploys log detection rules on Loki, Elastic or OpenSearch. See [below](#detection-rule-manager).
+   - Keeps ANTEX's event record in the same log store (`POST /api/ingest/antex`).
+7. **Merge-request orchestrator**
    - Opens MRs for fence changes, retries failures and enables auto-merge once the pipeline exists
      (`deploy/gitlab/gtfo-fence-ci.yml`; read its header for the required settings).
-7. **Purple Obsidian Command console (`web/`)**
+8. **Purple Obsidian Command console (`web/`)**
    - React console in the purple Obsidian Command design, HTTPS by default.
 
 `GTFO_FEATURES=mock` adds a switch to invented demo data; leave it unset in production. All settings
 are documented in `deploy/.env.example`; the locked design is `docs/SPEC.md`.
+
+---
+
+## Detection rule manager
+
+GTFO also manages the rules that watch your logs, as a SIEM's rule manager does. **It does not watch logs itself:** your log system runs the
+rules, and you can replace that system without losing rules, history or approvals.
+
+**A detection raises an alert and never fences.** Containment follows only ANTEX signals.
+
+### What it does
+
+- **Rules as versions.** Sigma rules for logs and Suricata rules (`alert` only) for the network, in packs. A changed rule is a new version;
+  the approved one runs until the new one is approved, and every approved version can be restored.
+- **Tests before use.** Each Sigma rule must be right on its own samples, then run against 1 to 30 days of your real logs. A person judges every
+  hit, and one false positive stops the rule.
+- **Two people.** Whoever imported a rule or judged its hits cannot approve it. Approvals are signed (Ed25519).
+- **Upkeep.** Every minute GTFO compares the engine with what was approved and puts back what somebody changed or removed. Every hour it reports
+  log sources that went silent, because a rule without logs looks healthy and sees nothing.
+- **Exclusions that end.** One exact value or a small address range, with a reason, for 90 days at most.
+
+| Engine | How rules get there |
+|---|---|
+| `loki` | rule files of the Loki ruler, or its API |
+| `elastic_rules` | Kibana's detection engine API (Elastic Security) |
+| `opensearch_security` | OpenSearch Security Analytics: a Sigma rule and a detector each. Rules it cannot run become Alerting monitors |
+| `opensearch_alerting` | one monitor per rule in the OpenSearch Alerting plugin |
+| `none` | you fetch the signed feed `/api/feeds/detections.json` and load it into any other system |
+
+Suricata sensors fetch `/api/feeds/suricata.rules`, which is signed as well. The Elastic and OpenSearch adapters were checked
+against live servers (Elasticsearch and Kibana 9.6.0, OpenSearch 3.10.1).
+
+### Shipped packs
+
+48 Sigma files and 11 network rules. All start as drafts: nothing runs until you approve it.
+
+| Pack | For |
+|---|---|
+| [`baseline-first-rules`](packs/baseline-first-rules/README.md) | **Start here.** 15 rules for common attacks in web, Entra ID, AWS, Windows and Linux logs |
+| [`aof-web-edge`](packs/aof-web-edge/README.md) | AI attack agents in web access logs |
+| [`aof-lab-measured`](packs/aof-lab-measured/README.md) | how such agents send requests, from a published lab study |
+| [`aof-host-post-exploitation`](packs/aof-host-post-exploitation/README.md) | what they leave on Windows and Linux hosts |
+| [`aof-cloud-identity`](packs/aof-cloud-identity/README.md) | their traces in AWS, Entra ID and Kubernetes |
+| [`aof-own-network-and-console-feed`](packs/aof-own-network-and-console-feed/README.md) | somebody running such a tool inside your own network |
+
+Every rule is mapped to MITRE ATT&CK, D3FEND, the security pillars of AWS, Azure and Google Cloud, the Microsoft cloud security benchmark
+(Entra ID and Azure), CIS Controls v8.1 and NYDFS Part 500. The console shows which items your running rules support. **Support is not
+compliance:** a detection never meets an item alone.
+
+### Use it
+
+1. Open **Detections** in the console. As an admin, set the engine and say where each kind of log is. Start from
+   `deploy/detection-engine.example.json`. An API key goes into `GTFO_DETECT_API_KEY`, never into these settings.
+2. Look at **Logs the rules need**: are the logs connected, do they arrive, and which fields are missing?
+3. Open a rule from `baseline-first-rules` and run **Backtest 14 days**. Mark each hit as an attack or a false positive.
+4. Somebody else approves the rule. GTFO puts it on the engine and shows it as running.
+5. Alerts show under Detections. Loki lists what fires now; to keep or forward its alerts, connect an Alertmanager.
+
+To add your own pack, choose its folder in the console or send it to `POST /api/detections/import`. The layout is in `docs/SPEC.md` section 8. Check a
+pack first with `python3 tools/check_sigma.py` (needs pySigma in a venv).
+
+ARTREKHA can send rules for the tools it uses, as drafts: see [the intel cycle](docs/INTEL-CYCLE.md).
 
 ---
 

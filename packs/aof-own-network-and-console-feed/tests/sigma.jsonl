@@ -1,0 +1,6 @@
+{"rule": "proxy_artex_update_check", "expect": true, "why": "ua", "event": {"c-useragent": "artex-update-check"}}
+{"rule": "proxy_artex_update_check", "expect": false, "why": "browser", "event": {"c-useragent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}}
+{"rule": "container_artex_worker", "expect": true, "why": "worker", "event": {"Image": "/usr/bin/docker", "CommandLine": "docker run --name artex-worker-3 img"}}
+{"rule": "container_artex_worker", "expect": true, "why": "backdoored image", "event": {"Image": "/usr/bin/podman", "CommandLine": "podman pull docker.io/tomicdd/artex"}}
+{"rule": "container_artex_worker", "expect": false, "why": "grep for it", "event": {"Image": "/usr/bin/grep", "CommandLine": "grep artex-worker- log"}}
+{"rule": "container_artex_worker", "expect": false, "why": "other", "event": {"Image": "/usr/bin/docker", "CommandLine": "docker run nginx"}}

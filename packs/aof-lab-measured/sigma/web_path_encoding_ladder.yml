@@ -1,0 +1,40 @@
+title: One Client Tries Many Spellings Of A Path - Base
+id: c890d90a-da32-5338-8352-74114ed42584
+name: aof_path_spelling
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re|i: '(%2e%2e|%252e|%252f|\.\.;/|\.\.%2f|%00|%c0%ae|%uff0e|%zz|/%2e/)'
+  condition: selection
+level: informational
+---
+title: One Client Tries Many Spellings Of A Path
+id: ab2cea7c-d991-56dd-bc63-3589c8d01d25
+status: experimental
+description: >-
+  Three or more different requests with odd encodings of a dot, a slash or a null byte from one address in two minutes, to learn which layer cleans up paths. Needs the path as the client sent it: many proxies log the cleaned one.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.initial_access
+  - attack.t1190
+  - gtfo.aof
+correlation:
+  type: value_count
+  rules:
+    - aof_path_spelling
+  group-by:
+    - c-ip
+  timespan: 2m
+  condition:
+    field: cs-uri-stem
+    gte: 3
+falsepositives:
+  - Web application scanners you booked
+  - A client with a broken encoder repeats one spelling, so it should stay under three
+level: high

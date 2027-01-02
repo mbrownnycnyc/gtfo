@@ -1,0 +1,36 @@
+title: ARTEX Named In User Agent
+id: 2ea2ae12-e662-5ab9-8972-a7437f5237f6
+status: experimental
+description: >-
+  A request names ARTEX, or a renamed copy, in its user agent. Absence proves nothing: most ARTEX traffic carries no name.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  named:
+    cs-user-agent|re|i: '(^|[^a-z])(artex|artx)($|[^a-z]|recon|verify|probe|fleet|worker)'
+  copies:
+    cs-user-agent|re|i: '(antifox|artifex|pojun|prtseek|scopeweaver)[-/]'
+  unset_variable:
+    cs-user-agent|contains:
+      - '$ARTEX_UA'
+      - '%ARTEX_UA%'
+  not_attack:
+    cs-user-agent|contains:
+      - 'artex-detector'
+      - 'ARTEX-Assessment/'
+      - 'artex-update-check'
+      - 'artex-selfupdate'
+  condition: (named or copies or unset_variable) and not not_attack
+falsepositives:
+  - A booked test that uses ARTEX, your own ARTREKHA run included. Check address, hours and marker
+  - Researchers fingerprinting consoles, for example artex-fp/1.0
+  - A company or product called Artex
+level: high

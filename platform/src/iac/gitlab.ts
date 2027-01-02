@@ -23,7 +23,7 @@ export type MrResult = {
 export type AutoMergeResult = { state: "set" | "wait" | "failed"; detail: string };
 
 type Action = "fence" | "expire" | "profile";
-type FileAction = { action: "create"; file_path: string; content: string } | { action: "delete"; file_path: string };
+type FileAction = { action: "create" | "update"; file_path: string; content: string } | { action: "delete"; file_path: string };
 
 const SUBJECTS: Record<Action, string> = {
   fence: "gtfo: containment fence ",
@@ -32,11 +32,11 @@ const SUBJECTS: Record<Action, string> = {
 };
 
 // What the signature covers besides the id and the expiry: one line per file, sorted, "A <path> <sha256>"
-// or "D <path> -". deploy/gitlab/gtfo-fence-ci.yml recomputes it from the diff, so a signed trailer
+// (M for a changed detection rule) or "D <path> -". deploy/gitlab/gtfo-fence-ci.yml recomputes it from the diff, so a signed trailer
 // cannot be reused on a commit with other content.
 export function contentDigest(files: FileAction[]): string {
   const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-  const lines = files.map((f) => (f.action === "create" ? `A ${f.file_path} ${sha(f.content)}` : `D ${f.file_path} -`)).sort();
+  const lines = files.map((f) => (f.action === "delete" ? `D ${f.file_path} -` : `${f.action === "create" ? "A" : "M"} ${f.file_path} ${sha(f.content)}`)).sort();
   return sha(lines.join("\n"));
 }
 
@@ -176,15 +176,15 @@ export class GitLabMrOrchestrator {
     });
   }
 
-  createProfileMr(candidateId: string, files: { filename: string; content: string }[]): Promise<MrResult | null> {
+  createProfileMr(candidateId: string, files: { filename: string; content: string; action?: "create" | "update" }[], title = `GTFO synthesized rules ${candidateId}`): Promise<MrResult | null> {
     const slug = candidateId.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 40);
     return this.open({
       action: "profile", id: candidateId,
       expiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString(),
       labels: ["gtfo-auto-merge", "gtfo-validated", "gtfo-profile-export"],
       branch: `gtfo/profile-${slug}`,
-      title: `GTFO synthesized rules ${candidateId}`,
-      files: files.map((f) => ({ action: "create", file_path: this.repoPath(f.filename), content: f.content })),
+      title,
+      files: files.map((f) => ({ action: f.action ?? "create", file_path: this.repoPath(f.filename), content: f.content })),
     });
   }
 

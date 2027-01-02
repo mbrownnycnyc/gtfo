@@ -10,6 +10,7 @@
 //         GTFO_FEATURES, GTFO_ARCHITECTURE_PATH, GTFO_TELEMETRY_API_KEY (Elastic),
 //         GTFO_FEED_USER, GTFO_FEED_PASSWORD, GTFO_MIN_BENIGN_RECORDS, GTFO_IAC_PATH,
 //         GTFO_PFSENSE_PROVIDER (native|restapi), GTFO_PFSENSE_INTERFACES, GTFO_PFSENSE_URL,
+//         GTFO_DETECT_API_KEY, GTFO_LOKI_RULES_DIR, GTFO_PACKS_DIR, GTFO_RESERVED_APPROVERS,
 //         GTFO_PFSENSE_API_KEY, GTFO_CLOUDFLARE_ACCOUNT_ID, GTFO_CLOUDFLARE_API_TOKEN.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
@@ -23,6 +24,8 @@ import { createStore } from "./telemetry/store.ts";
 import { GitLabMrOrchestrator } from "./iac/gitlab.ts";
 import { ProfileSynthesizer } from "./synthesizer/synthesizer.ts";
 import { Signer } from "./shared/signing.ts";
+import { DetectionManager, readFrameworks, readPacks } from "./detections/manager.ts";
+import { antexSource, createEngine, parseEngineConfig, type EngineConfig } from "./detections/engines.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const role = process.argv[2] ?? "all";
@@ -55,6 +58,7 @@ async function secrets(): Promise<{ ingestToken: string }> {
   const s = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
   const ingestToken = env("GTFO_INGEST_TOKEN", s.ingestToken)!;
   if (ingestToken.length < 16) { log("fatal: GTFO_INGEST_TOKEN must be at least 16 characters"); process.exit(2); }
+  if ((env("GTFO_TRADECRAFT_TOKEN")?.length ?? 16) < 16) { log("fatal: GTFO_TRADECRAFT_TOKEN must be at least 16 characters"); process.exit(2); }
   return { ingestToken };
 }
 
@@ -109,6 +113,7 @@ const hub = new Hub(dataDir, store, {
   architecturePath: env("GTFO_ARCHITECTURE_PATH"),
 });
 
+const reservedApprovers = env("GTFO_RESERVED_APPROVERS", "")!.split(",").map((s) => s.trim()).filter(Boolean);
 const synthesizer = new ProfileSynthesizer(store, hub.signer, {
   llmEnabled: persisted?.synthesizer?.llm_annotate ?? (env("GTFO_SYNTH_LLM_ANNOTATE") === "true"),
   llmUrl: persisted?.synthesizer?.litellm_url ?? env("GTFO_LITELLM_URL"),
@@ -118,7 +123,39 @@ const synthesizer = new ProfileSynthesizer(store, hub.signer, {
   antexToken: antexIngestToken,
   statePath: join(dataDir, "candidates.json"),
   minBenignRecords: Number(env("GTFO_MIN_BENIGN_RECORDS", "100")) || 1,
+  reservedApprovers,
 });
+
+// The engine that runs detection rules (spec section 8): <data>/detection-engine.json, set in the console.
+// Without it, the bundled Loki is used when its rules directory is shared with this process.
+const enginePath = join(dataDir, "detection-engine.json");
+const rulesDir = env("GTFO_LOKI_RULES_DIR");
+const engineConfig = (): EngineConfig => {
+  const saved = existsSync(enginePath) ? parseEngineConfig(JSON.parse(readFileSync(enginePath, "utf8"))) : null;
+  return saved ?? (telemetryBackend === "loki" && telemetryUrl && rulesDir ? { engine: "loki", url: telemetryUrl, rules_dir: rulesDir, sources: [] } : { engine: "none", sources: [] });
+};
+// ANTEX's records are usable only where GTFO writes them.
+const withAntex = (c: EngineConfig) => {
+  const here = (c.engine === "loki") === (telemetryBackend === "loki") && !!c.url && c.url.replace(/\/+$/, "") === telemetryUrl?.replace(/\/+$/, "");
+  return here ? [...c.sources, antexSource(telemetryBackend!)] : c.sources;
+};
+let engineCfg: EngineConfig = { engine: "none", sources: [] };
+try { engineCfg = engineConfig(); } catch (e) { log(`fatal: detection-engine.json: ${(e as Error).message}`); process.exit(2); }
+const packsDir = env("GTFO_PACKS_DIR", join(ROOT, "packs"))!;
+const detections = new DetectionManager({
+  frameworks: readFrameworks(packsDir),
+  statePath: join(dataDir, "detections.json"), signer: hub.signer, engine: createEngine(engineCfg, env("GTFO_DETECT_API_KEY")), sources: withAntex(engineCfg),
+  gitlab, emit: (e) => hub.ingest([e]), log, minRecords: Number(env("GTFO_MIN_BENIGN_RECORDS", "100")) || 1, reservedApprovers,
+});
+for (const p of readPacks(packsDir)) {
+  for (const r of detections.importPack(p.pack, p.files, "shipped-pack", "shipped with GTFO").rules) if (r.result.includes("refused") || r.result.includes("fail")) log(`pack ${p.pack}: ${r.path}: ${r.result}: ${r.detail}`);
+}
+const setDetectionEngine = (cfg: EngineConfig): void => {
+  const engine = createEngine(cfg, env("GTFO_DETECT_API_KEY")); // throws before anything is saved
+  writeFileSync(enginePath + ".tmp", JSON.stringify(cfg, null, 2), { mode: 0o600 });
+  renameSync(enginePath + ".tmp", enginePath);
+  detections.configure(engine, withAntex(cfg));
+};
 
 const accounts = new Accounts(join(dataDir, "users.json"));
 const bootstrap = env("GTFO_BOOTSTRAP_USERS");
@@ -138,6 +175,7 @@ setInterval(() => {
   void hub.expireStaleWithMr().then(() => (gitlab ? synthesizer.sweepAutoMerge(gitlab) : undefined))
     .catch((e: Error) => log(`sweep: ${e.message}`));
 }, 30_000).unref();
+setInterval(() => void detections.sweep().catch((e: Error) => log(`detections: ${e.message}`)), 60_000).unref();
 
 const feedPassword = env("GTFO_FEED_PASSWORD");
 if (feedPassword && feedPassword.length < 16) { log("fatal: GTFO_FEED_PASSWORD must be at least 16 characters"); process.exit(2); }
@@ -149,11 +187,13 @@ catch (e) { log(`fatal: ${(e as Error).message}`); process.exit(2); }
 
 const { server, ensureSetupToken } = createGtfoServer({
   hub,
-  ingestToken: S.ingestToken,
+  ingestToken: S.ingestToken, tradecraftToken: env("GTFO_TRADECRAFT_TOKEN"),
   tls,
   webDir: join(ROOT, "web", "dist"),
   synthesizer,
   gitlab,
+  detections,
+  setDetectionEngine,
   accounts,
   features,
   requireAuth: true,

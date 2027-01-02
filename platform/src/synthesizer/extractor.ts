@@ -53,7 +53,7 @@ export async function extractProfile(
   const client = sel.client ?? sel.ja4 ?? sel.tool ?? sel.campaign;
   if (!client) throw new Error("client, ja4, tool or campaign is required");
   // Benign samples are the replay corpus, not evidence.
-  const { records: all } = await store.query({ since, until, ...sel, limit: 10_000 });
+  const { records: all } = await store.query({ since, until, ...sel, notComponent: "antex", limit: 10_000 });
   const records = all.filter((r) => r.stage !== "normal" && r.labels.antex_state !== "normal");
 
   const tls = extractTls(records);

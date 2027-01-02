@@ -1,0 +1,25 @@
+title: Command-Line Client With A Connection Header
+id: c795e0cc-6a05-5656-9ff8-4df45a9fb890
+status: experimental
+description: >-
+  A curl user agent together with a Connection header. curl does not send one over HTTP/1.1 by itself; the recording proxy of ARTEX adds it. Seen in 105 of 105 ARTEX lab attacks over plain HTTP, but only in 44 of 90 and late over HTTPS.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.stealth
+  - attack.t1036
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-user-agent|startswith: 'curl/'
+    cs-header-names|re|i: '(^|,)connection(,|$)'
+  condition: selection
+falsepositives:
+  - Your own reverse proxy, if it adds the header before the log is written. Log at the first hop
+  - Scripts that set the header
+  - curl behind a company proxy
+level: medium

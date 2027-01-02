@@ -43,6 +43,8 @@ locals {
     GTFO_COOKIE_SECURE     = var.cookie_secure ? "1" : ""
     GTFO_FEED_USER         = var.feed_user
     GTFO_FEED_PASSWORD     = var.feed_password
+    GTFO_DETECT_API_KEY     = var.detect_api_key
+    GTFO_RESERVED_APPROVERS = var.reserved_approvers
   }
 
   # Inputs that, when changed, mean "run compose up again".

@@ -1,0 +1,7 @@
+# GTFO tradecraft pack draft: aof-own-network-and-console-feed. Alert only.
+# sid range 10260200-10260299.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"GTFO AOF: ARTEX update check left our network"; flow:established,to_server; http.user_agent; pcre:"/artex-(update-check|selfupdate)/i"; classtype:policy-violation; threshold:type limit,track by_src,count 1,seconds 3600; sid:10260200; rev:1;)
+alert http $HOME_NET any -> any any (msg:"GTFO AOF: ARTEX console served from our network"; flow:established,to_client; http.header; content:"Basic realm=|22|ARTEX|22|"; nocase; classtype:policy-violation; threshold:type limit,track by_src,count 1,seconds 3600; sid:10260201; rev:1;)
+# Console addresses. Build artex-consoles.list with tools/console_feed.py; the list is not stored in this repository.
+alert ip $HOME_NET any -> any any (msg:"GTFO AOF: traffic to a listed ARTEX console"; ip.dst; dataset:isset,artex-consoles,type ip,load artex-consoles.list; threshold:type limit,track by_both,count 1,seconds 3600; classtype:misc-attack; sid:10260202; rev:1;)
+alert ip any any -> $HOME_NET any (msg:"GTFO AOF: traffic from a listed ARTEX console"; ip.src; dataset:isset,artex-consoles,type ip,load artex-consoles.list; threshold:type limit,track by_both,count 1,seconds 3600; classtype:misc-attack; sid:10260203; rev:1;)

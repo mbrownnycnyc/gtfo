@@ -1,0 +1,26 @@
+title: Hand-Written Request Without A User Agent
+id: 63846961-1858-58fa-a0a9-d5ffb99ef146
+status: experimental
+description: >-
+  No user agent and at most three headers, as a script on a raw socket sends. Seen in 90 of 108 ASTEROID and 104 of 105 ARTEX lab attacks.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  few:
+    cs-header-count|lte: 3
+    cs-header-names|contains: host
+  named:
+    cs-header-names|contains: user-agent
+  condition: few and not named
+falsepositives:
+  - Load balancer and container health checks. Exclude their addresses
+  - Embedded devices and old monitoring scripts
+level: low

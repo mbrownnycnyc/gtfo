@@ -1,0 +1,35 @@
+title: ARTEX-Named Resource Or Session In AWS
+id: 1fe61224-0813-5e32-8a2d-d4c15a95fcf4
+status: experimental
+description: >-
+  A user, role, key pair, function or role session in CloudTrail starts with an ARTEX name.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.persistence
+  - attack.t1136.003
+  - attack.t1078.004
+  - gtfo.aof
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  created:
+    eventName:
+      - CreateUser
+      - CreateRole
+      - CreateAccessKey
+      - CreateKeyPair
+      - CreateSecurityGroup
+      - CreateFunction20150331
+      - CreateLoginProfile
+  params:
+    requestParameters|re|i: '"(userName|roleName|keyName|groupName|functionName)":\s?"_?(artex|artx)'
+  session:
+    userIdentity.arn|re|i: ':assumed-role/[^/]+/(artex|artx)[-_]'
+  condition: (created and params) or session
+falsepositives:
+  - A booked test that uses ARTEX, your own ARTREKHA run included. Check address, hours and marker
+level: high

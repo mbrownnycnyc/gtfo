@@ -1,0 +1,22 @@
+title: Generic Nonsense Page Requested
+id: f0e18b2c-878c-53c4-be31-af7d27970a61
+status: experimental
+description: >-
+  A zz-style made-up page. Scanners and monitoring tools also test for not-found pages, so this only supports other signs.
+references:
+  - https://stopartex.com/iocs
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+  - gtfo.aof
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re|i: '^/+(zz[a-z]*[-_](nonexist|no[-_]such|bogus)|zzzrandom[0-9]|zzz-(exec|fetch))'
+  condition: selection
+falsepositives:
+  - Web scanners and uptime checks that look for soft-404 pages
+level: low

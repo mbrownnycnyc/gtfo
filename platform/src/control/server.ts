@@ -25,13 +25,20 @@ import type { FenceContext } from "../iac/renderers.ts";
 import type { GitLabMrOrchestrator } from "../iac/gitlab.ts";
 import { runIsolatedScorecard } from "../triad/loop.ts";
 import { plain } from "../shared/net.ts";
+import type { DetectionManager, PackFile } from "../detections/manager.ts";
+import { parseEngineConfig, type EngineConfig } from "../detections/engines.ts";
 
 type Opts = {
   hub: Hub;
   ingestToken: string;
+  /** ARTREKHA's token for the intel cycle: imports draft rules into packs named artrekha-*, and nothing else. */
+  tradecraftToken?: string;
   webDir?: string;
   synthesizer?: ProfileSynthesizer;
   gitlab?: GitLabMrOrchestrator;
+  detections?: DetectionManager;
+  /** Saves and applies the detection engine settings. */
+  setDetectionEngine?: (cfg: EngineConfig) => void;
   accounts?: Accounts;
   dataDir?: string;
   features?: string[];
@@ -156,10 +163,11 @@ export function createGtfoServer(opts: Opts): {
     }
   };
 
-  function authed(req: IncomingMessage): boolean {
+  function bearer(req: IncomingMessage, token: string | undefined): boolean {
     const auth = String(req.headers.authorization ?? "");
-    return auth.toLowerCase().startsWith("bearer ") && safeEq(auth.slice(7).trim(), ingestToken);
+    return !!token && auth.toLowerCase().startsWith("bearer ") && safeEq(auth.slice(7).trim(), token);
   }
+  const authed = (req: IncomingMessage): boolean => bearer(req, ingestToken);
 
   function sessionTokenOf(req: IncomingMessage): string | undefined {
     const auth = String(req.headers.authorization ?? "");
@@ -461,6 +469,16 @@ export function createGtfoServer(opts: Opts): {
         return json(res, 200, { stored: body.entries.length });
       }
 
+      // ANTEX's event record (spec section 3.4). At least once: `batch` lets a repeated one be recognised.
+      if (path === "/api/ingest/antex" && method === "POST") {
+        if (!authed(req)) return json(res, 401, { error: "unauthorized" });
+        const body = JSON.parse(await readBody(req, 8 * 1024 * 1024)) as { batch?: unknown; events?: unknown; lost_bytes?: unknown };
+        if (typeof body.batch !== "string" || !/^[\w:.-]{1,128}$/.test(body.batch)) return json(res, 400, { error: "batch required" });
+        if (!Array.isArray(body.events) || body.events.length > 2000 || !body.events.every((e) => e && typeof e === "object" && !Array.isArray(e))) return json(res, 400, { error: "events: at most 2000 objects" });
+        try { return json(res, 200, await hub.ingestAntex(body.batch, body.events as Record<string, unknown>[], Number(body.lost_bytes) || 0)); }
+        catch (e) { log(`antex telemetry: ${(e as Error).message}`); return json(res, 503, { error: "the telemetry store does not accept records: keep them and try again" }); }
+      }
+
       // External sensor signals (spec section 3.3)
       if (path === "/api/ingest/signals" && method === "POST") {
         if (!authed(req)) return json(res, 401, { error: "unauthorized" });
@@ -516,6 +534,73 @@ export function createGtfoServer(opts: Opts): {
         const { signature } = hub.generateNftablesFeed();
         res.writeHead(200, { "Content-Type": "text/plain", ...SEC_HEADERS });
         return res.end(signature + "\n");
+      }
+
+      const det = opts.detections;
+      const detFeed = /^\/api\/feeds\/(detections\.json|suricata\.rules)(\.sig)?$/.exec(path);
+      if (det && detFeed && method === "GET") {
+        const { content, signature } = detFeed[1] === "detections.json" ? det.feed() : det.suricataFeed();
+        res.writeHead(200, { "Content-Type": detFeed[2] || detFeed[1] !== "detections.json" ? "text/plain" : "application/json", ...(detFeed[2] ? {} : { "X-GTFO-Signature": signature, "X-GTFO-Key-Fingerprint": hub.signer.fingerprint }), ...SEC_HEADERS });
+        return res.end(detFeed[2] ? signature + "\n" : content);
+      }
+
+      // Detection rules (spec section 8)
+      if (path.startsWith("/api/detections")) {
+        if (!det) return json(res, 501, { error: "detections are not configured" });
+        if (path === "/api/detections" && method === "GET") {
+          requireConsoleRole(req, "viewer");
+          return json(res, 200, { engine: det.engineName, sources: det.sources, rules: det.list() });
+        }
+        if (path === "/api/detections/coverage" && method === "GET") {
+          requireConsoleRole(req, "viewer");
+          return json(res, 200, { sources: await det.coverage(url.searchParams.get("fresh") === "1") });
+        }
+        if (path === "/api/detections/frameworks" && method === "GET") {
+          requireConsoleRole(req, "viewer");
+          return json(res, 200, { frameworks: det.frameworks() });
+        }
+        if (path === "/api/detections/alerts" && method === "GET") {
+          requireConsoleRole(req, "viewer");
+          try { return json(res, 200, { alerts: await det.alerts() }); } catch (e) { return json(res, 502, { error: `detection engine: ${(e as Error).message}` }); }
+        }
+        if (path === "/api/detections/engine" && method === "PUT") {
+          const ctx = requireConsoleRole(req, "admin");
+          if (!opts.setDetectionEngine) return json(res, 501, { error: "the detection engine is fixed in this deployment" });
+          let cfg: EngineConfig;
+          try { cfg = parseEngineConfig(JSON.parse(await readBody(req))); opts.setDetectionEngine(cfg); } catch (e) { return json(res, 400, { error: (e as Error).message }); }
+          log(`detection engine: ${cfg.engine} set by ${ctx.actor}`);
+          return json(res, 200, { ok: true, engine: det.engineName });
+        }
+        if (path === "/api/detections/import" && method === "POST") {
+          const cycle = bearer(req, opts.tradecraftToken);
+          const ctx = cycle ? null : requireConsoleRole(req, "operator");
+          const b = JSON.parse(await readBody(req)) as { pack?: unknown; files?: unknown; origin?: unknown };
+          if (cycle && !/^artrekha-/.test(String(b.pack ?? ""))) throw new AuthError(403, "RBAC_DENIED: this token imports only packs named artrekha-*");
+          const by = cycle ? "artrekha" : ctx!.viaMachine ? "machine" : ctx!.actor;
+          return json(res, 200, det.importPack(String(b.pack ?? ""), b.files as PackFile[], by, plain(b.origin ?? "console", 200)));
+        }
+        const m = /^\/api\/detections\/([a-z0-9-]{1,64})(?:\/(backtest|verdict|tested-outside|approve|rollback|retire|exclusions)(?:\/([a-f0-9]{12}))?)?$/.exec(path);
+        if (m && !m[2] && method === "GET") { requireConsoleRole(req, "viewer"); return json(res, 200, det.detail(m[1])); }
+        if (m && m[2] && (method === "POST" || (method === "DELETE" && m[2] === "exclusions" && m[3]))) {
+          const decision = ["approve", "rollback", "retire", "exclusions"].includes(m[2]);
+          const ctx = requireConsoleRole(req, decision ? "approver" : "operator");
+          // A verdict or a test claim counts towards an approval: a person has to stand behind it.
+          if (ctx.viaMachine && m[2] !== "backtest") throw new AuthError(403, "RBAC_DENIED: sign in");
+          const b = JSON.parse((await readBody(req)) || "{}") as Record<string, unknown>;
+          const by = ctx.viaMachine ? "machine" : ctx.actor;
+          if (m[2] === "backtest") {
+            try { return json(res, 200, await det.backtest(m[1], Number(b.days ?? 14), by)); }
+            catch (e) { if (e instanceof AuthError) throw e; return json(res, 502, { error: `detection engine: ${(e as Error).message}` }); }
+          }
+          if (m[2] === "verdict") return json(res, 200, det.verdict(m[1], String(b.group ?? ""), b.verdict, b.note, by));
+          if (m[2] === "tested-outside") return json(res, 200, det.testedOutside(m[1], b.note, by));
+          if (m[2] === "approve") return json(res, 200, await det.approve(m[1], Number(b.version), by));
+          if (m[2] === "rollback") return json(res, 200, await det.rollback(m[1], Number(b.version), by));
+          if (m[2] === "retire") return json(res, 200, await det.retire(m[1], b.reason, by));
+          if (method === "DELETE") { await det.endExclusion(m[1], m[3], by); return json(res, 200, { ok: true }); }
+          return json(res, 201, await det.exclude(m[1], b, by));
+        }
+        return json(res, 404, { error: "not found" });
       }
 
       // Fence release (spec section 4.3, approver)

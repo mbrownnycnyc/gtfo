@@ -17,10 +17,11 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 COPY platform/src platform/src
+COPY packs packs
 COPY docker/ensure-tls.sh docker/ensure-tls.sh
 COPY package.json package.json
 COPY --from=web /src/web/dist web/dist
-RUN chmod +x docker/ensure-tls.sh && mkdir -p /data && chown node:node /data
+RUN chmod +x docker/ensure-tls.sh && mkdir -p /data /rules/fake && chown -R node:node /data /rules
 USER node
 VOLUME ["/data"]
 EXPOSE 8960

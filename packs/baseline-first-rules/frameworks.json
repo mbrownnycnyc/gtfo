@@ -1,0 +1,494 @@
+{
+ "sigma/web_attack_strings.yml": {
+  "attack": [
+   "T1190"
+  ],
+  "d3fend": [
+   "D3-CSPP"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10",
+   "SE:06"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11",
+   "13.10"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_secret_file_served.yml": {
+  "attack": [
+   "T1552.001"
+  ],
+  "d3fend": [
+   "D3-RAPA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_login_guessing.yml": {
+  "attack": [
+   "T1110"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/web_server_error_burst.yml": {
+  "attack": [
+   "T1190"
+  ],
+  "d3fend": [
+   "D3-WSAA"
+  ],
+  "aws_waf": [
+   "SEC04-BP01",
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.7",
+   "8.11",
+   "13.1",
+   "13.11"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(2)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/entra_password_spray.yml": {
+  "attack": [
+   "T1110.003"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "IM-6"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1",
+   "6.5"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.12"
+  ]
+ },
+ "sigma/entra_admin_role_added.yml": {
+  "attack": [
+   "T1098.003"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "PA-1"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ },
+ "sigma/entra_mfa_removed.yml": {
+  "attack": [
+   "T1556.006"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [],
+  "mcsb": [
+   "LT-2",
+   "LT-3",
+   "IM-6"
+  ],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1",
+   "6.5"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.12"
+  ]
+ },
+ "sigma/aws_root_used.yml": {
+  "attack": [
+   "T1078.004"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ },
+ "sigma/aws_logging_off.yml": {
+  "attack": [
+   "T1685.002"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03",
+   "SEC04-BP01"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/aws_admin_policy_attached.yml": {
+  "attack": [
+   "T1098.003"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [],
+  "gcp_waf": [],
+  "mcsb": [],
+  "cis": [
+   "8.12",
+   "8.11",
+   "13.1"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ },
+ "sigma/win_security_log_cleared.yml": {
+  "attack": [
+   "T1685.005"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.11",
+   "13.1",
+   "13.2"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/win_many_accounts_one_address.yml": {
+  "attack": [
+   "T1110.003"
+  ],
+  "d3fend": [
+   "D3-ANET"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.11",
+   "13.1",
+   "13.2"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/win_admin_group_member.yml": {
+  "attack": [
+   "T1098"
+  ],
+  "d3fend": [
+   "D3-UBA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.11",
+   "13.1",
+   "13.2"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.6(a)(2)",
+   "500.14(a)(1)",
+   "500.14(b)(2)",
+   "500.7(c)"
+  ]
+ },
+ "sigma/win_backups_deleted.yml": {
+  "attack": [
+   "T1490"
+  ],
+  "d3fend": [
+   "D3-PSA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.8",
+   "8.11",
+   "13.1",
+   "13.2",
+   "10.7"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(b)(1)",
+   "500.14(b)(2)"
+  ]
+ },
+ "sigma/lin_logging_off.yml": {
+  "attack": [
+   "T1685.004",
+   "T1685.006"
+  ],
+  "d3fend": [
+   "D3-PSA"
+  ],
+  "aws_waf": [
+   "SEC04-BP02",
+   "SEC04-BP03"
+  ],
+  "azure_waf": [
+   "SE:10"
+  ],
+  "gcp_waf": [
+   "preemptive-cyber-defense"
+  ],
+  "mcsb": [
+   "LT-1",
+   "LT-3",
+   "LT-5"
+  ],
+  "cis": [
+   "8.8",
+   "8.11",
+   "13.1",
+   "13.2"
+  ],
+  "nydfs": [
+   "500.2(b)(3)",
+   "500.14(b)(1)",
+   "500.14(b)(2)"
+  ]
+ }
+}

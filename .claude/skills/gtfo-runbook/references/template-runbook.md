@@ -20,6 +20,7 @@ removes the fence when it expires. If GTFO stops, traffic is not affected and AN
 | 4 | Firewall polls the feed | operator | G4 |
 | 5 | Durable MRs in GitLab | operator, approver | G5 |
 | 6 | Benign history and profiles | operator, approver | G6 |
+| 7 | Detection engine and log sources | admin, operator, approver | G7 |
 
 ## Architecture
 
@@ -33,6 +34,8 @@ removes the fence when it expires. If GTFO stops, traffic is not affected and AN
 | Wizard | Management CIDRs | <FILL: ranges> | never fenced without an approver |
 | Wizard | Infrastructure IPs | <FILL: DNS, NTP, Vault, gateways> | never fenced at all |
 | Wizard | CDN ranges | <FILL: ranges or none> | L7 rule instead of an IP block |
+| Detections | Engine and log sources | <FILL: engine, URL, one entry per log source> | where the rules run |
+| ANTEX | `ANTEX_GTFO_URL`, `ANTEX_GTFO_TOKEN` | <FILL: URL>, token kept at <FILL: secret location> | signals and event record |
 | Service | `GTFO_IAC_BACKENDS` | <FILL: backends> | rules in the MR |
 | Service | `GTFO_FEED_PASSWORD` | kept at <FILL: secret location> | feed credentials |
 
@@ -132,6 +135,25 @@ cleanup MR that removes the file.
 **Fail condition:** "only n benign record(s)". No profile may be pushed.
 
 **Failure tolerance:** containment works without profiles.
+
+## Phase 7 - Detection engine and log sources {.newpage}
+
+1. Sign in as admin, open Detections, and set the engine and one entry per log source.
+
+2. Under Logs the rules need, check that each connected source shows events in 24 hours and no missing field.
+
+3. Backtest one rule, give a verdict on every hit, and let a second person approve it.
+
+### G7 A rule runs, and its logs arrive
+
+1. <FILL: one harmless request that matches the approved rule, from an address you own>
+
+**Pass condition:** the rule shows RUNNING, the alert appears under Firing now within three minutes and reaches <FILL: alert recipient>,
+and an ANTEX event of today is found in the log store (`component="antex"`).
+
+**Fail condition:** NOT ON ENGINE, NO LOGS, or no alert.
+
+**Failure tolerance:** sources marked "not connected" may stay so if the operator accepts in writing that their rules see nothing.
 
 ## Stop and roll back {.newpage}
 

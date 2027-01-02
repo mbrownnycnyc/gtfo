@@ -26,6 +26,8 @@ export type QueryFilter = {
   /** The engagement, or a campaign label set by a sensor. */
   campaign?: string;
   event?: string;
+  /** Leaves out what one component wrote. */
+  notComponent?: string;
   since?: string; // ISO8601
   until?: string; // ISO8601
   limit?: number;
@@ -45,6 +47,7 @@ export function matchesFilter(r: TelemetryRecord, f: QueryFilter): boolean {
     && (!f.stage || r.stage === f.stage || r.labels?.antex_state === f.stage)
     && (!f.tool || r.tool === f.tool || r.data?.tool === f.tool)
     && (!f.event || r.event === f.event)
+    && (!f.notComponent || r.component !== f.notComponent)
     && (!f.ja4 || r.data?.ja4 === f.ja4)
     && (!f.campaign || r.engagement === f.campaign || r.labels?.campaign === f.campaign || r.data?.campaign === f.campaign)
     && (!f.since || r.ts >= f.since)
@@ -194,6 +197,7 @@ export class LokiStore implements TelemetryStore {
     const sel = [`service="gtfo"`];
     if (filter.engagement) sel.push(`engagement=${JSON.stringify(filter.engagement)}`);
     if (filter.stage) sel.push(`antex_state=${JSON.stringify(filter.stage)}`);
+    if (filter.notComponent) sel.push(`component!=${JSON.stringify(filter.notComponent)}`);
     const words = [filter.client, filter.ja4, filter.tool, filter.campaign, filter.event].filter((w): w is string => !!w);
     const logql = `{${sel.join(",")}}${words.map((w) => ` |= ${JSON.stringify(JSON.stringify(w).slice(1, -1))}`).join("")}`;
     // Loki refuses a limit over max_entries_limit_per_query (5000 by default).

@@ -44,3 +44,7 @@ features = ""
 # anyone who can reach GTFO. Set both to require auth.
 feed_user     = "CHANGE_ME_feed_user"
 feed_password = "CHANGE_ME_feed_password"
+
+# Detection rules: key for an external Elastic or Loki, and accounts that may never approve a rule.
+# detect_api_key     = "CHANGE_ME_detect_api_key"
+# reserved_approvers = "automation"

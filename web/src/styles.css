@@ -127,3 +127,7 @@ button, input, select { font: inherit; }
 .login-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 4px; }
 .login-head { display: flex; align-items: center; gap: 10px; }
 .login-head h1 { margin: 0; font: 700 18px var(--font-display); letter-spacing: 0.04em; }
+
+.detection { padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.detection:last-child { border-bottom: 0; }
+.detection-body { padding: 10px 0 6px 14px; }

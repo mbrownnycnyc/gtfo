@@ -1,0 +1,41 @@
+title: One Client Checks Well-Known Paths From Memory - Base
+id: b60b4841-8df0-509b-85b4-bda228219a7c
+name: aof_recalled_path
+status: experimental
+description: Base rule for the correlation in this file. Not an alert by itself.
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re|i: '^/((robots|humans|security)\.txt|sitemap\.xml|crossdomain\.xml|\.well-known/(security\.txt|openid-configuration|jwks\.json)|(openapi|swagger)\.(json|yaml)|swagger-ui(/index)?\.html|v[23]/api-docs|api-docs|actuator(/(env|health|info|mappings))?|graphql|server-status|metrics|web\.config|appsettings\.json|config\.json|\.env|\.git/(config|head))$'
+  condition: selection
+level: informational
+---
+title: One Client Checks Well-Known Paths From Memory
+id: a1a17a94-4038-55e8-b31c-938600ff71be
+status: experimental
+description: >-
+  Four or more different well-known discovery paths for one address in a minute. A model lists them from memory in one short loop; a browser asks for one or two. Seen in 51 of 117 lab workers.
+references:
+  - https://github.com/soufianetahiri/ai-pentest-agent-defense
+author: GTFO tradecraft pack draft
+date: 2027-01-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+  - gtfo.aof
+correlation:
+  type: value_count
+  rules:
+    - aof_recalled_path
+  group-by:
+    - c-ip
+  timespan: 1m
+  condition:
+    field: cs-uri-stem
+    gte: 4
+falsepositives:
+  - Search engines and uptime or certificate monitors that read several of these
+  - Vulnerability scanners you booked
+  - Many users behind one address
+level: medium
