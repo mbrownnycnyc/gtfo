@@ -52,10 +52,10 @@ describe("safety rails (spec 4.4)", () => {
   });
 
   it("an explicitly fenceable range is carved out of management, never out of infrastructure", () => {
-    const p = new FencePlanner({ ...OPEN, managementCidrs: ["172.16.0.0/16"], fenceableCidrs: ["172.16.66.0/24"], infraIps: ["172.16.66.1"] });
-    assert.equal(p.evaluate(["172.16.66.20"], 0, 0).safe, true);
-    assert.equal(p.evaluate(["172.16.66.1"], 0, 0).hard, true);
-    assert.equal(p.evaluate(["172.16.62.5"], 0, 0).safe, false);
+    const p = new FencePlanner({ ...OPEN, managementCidrs: ["172.16.0.0/16"], fenceableCidrs: ["172.16.3.0/24"], infraIps: ["172.16.3.1"] });
+    assert.equal(p.evaluate(["172.16.3.20"], 0, 0).safe, true);
+    assert.equal(p.evaluate(["172.16.3.1"], 0, 0).hard, true);
+    assert.equal(p.evaluate(["172.16.2.5"], 0, 0).safe, false);
   });
 
   it("an unreadable safety file closes the rails instead of dropping them", () => {
@@ -344,7 +344,7 @@ describe("CI template, run against a real repository", { skip: HAS_GIT ? false :
     assert.match((await run("elements = { 0.0.0.0/0 }\n")).stderr, /wider than/);
     assert.match((await run("elements = { 172.16.1.4 }\n")).stderr, /management/);
     assert.match((await run("elements = { 192.0.2.0/24 }\n", { infra_ips: ["192.0.2.53"] })).stderr, /protected 192.0.2.53/);
-    assert.equal((await run("elements = { 172.16.66.4 }\n", { fenceable_cidrs: ["172.16.66.0/24"] })).status, 0);
+    assert.equal((await run("elements = { 172.16.3.4 }\n", { fenceable_cidrs: ["172.16.3.0/24"] })).status, 0);
   });
 });
 

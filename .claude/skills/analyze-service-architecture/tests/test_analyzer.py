@@ -13,7 +13,7 @@ spec.loader.exec_module(az)
 
 def manifest(**over):
     base = {"schema": 1, "name": "lab", "scope": "auto", "discovered_at": "t", "hosts": {}, "consoles": {},
-            "components": {}, "targets": [{"name": "app", "address": "10.0.62.20:8080"}]}
+            "components": {}, "targets": [{"name": "app", "address": "10.0.2.20:8080"}]}
     return {**base, **over}
 
 
@@ -103,7 +103,7 @@ class Analyzer(unittest.TestCase):
         with mock.patch.object(az.urllib.request, "urlopen") as web, mock.patch.object(az.subprocess, "run") as run, \
                 tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp, "m.json")
-            az.main(["discover", "--name", "lab", "--target", "decoy=10.0.62.21:2222", "--out", str(out)])
+            az.main(["discover", "--name", "lab", "--target", "decoy=10.0.2.21:2222", "--out", str(out)])
             self.assertEqual(json.loads(out.read_text())["targets"][0]["name"], "decoy")
         web.assert_not_called()
         run.assert_not_called()
