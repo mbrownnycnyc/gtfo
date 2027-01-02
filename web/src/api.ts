@@ -288,8 +288,8 @@ const MOCK_USERS: UserDto[] = [
 ];
 
 let MOCK_REVIEWS: ReviewDto[] = [{
-  id: "review-mock-1", client: "172.16.62.40", indicators: ["172.16.62.40"], antex_state: "confirmed",
-  reasons: ["indicator 172.16.62.40 overlaps management CIDR 172.16.0.0/12"], hard: false, status: "pending", signals: 2,
+  id: "review-mock-1", client: "172.16.2.40", indicators: ["172.16.2.40"], antex_state: "confirmed",
+  reasons: ["indicator 172.16.2.40 overlaps management CIDR 172.16.0.0/12"], hard: false, status: "pending", signals: 2,
   created_at: new Date().toISOString(), updated_at: new Date().toISOString(), decided_by: null,
 }];
 
